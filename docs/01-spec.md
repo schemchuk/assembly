@@ -1,6 +1,6 @@
 # 01 — Spec
 
-Status: draft, waiting for his "так" (gate 2).
+Status: approved 2026-12-04 (his "так", gate 2).
 
 What assembly does and why. No technology here: that is gate 3.
 Source: `BRIEF.md` and the confirmed summary in `docs/00-interview.md`.

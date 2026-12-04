@@ -1,0 +1,120 @@
+# 02 — Architecture
+
+Status: draft, waiting for his "так" (gate 3). Source: `docs/01-spec.md`.
+Each major choice has a decision record in `docs/decisions/` (ADR: options, decision, why).
+Choices 001 and 004 were picked by him with buttons on 2026-12-04; the rest follow from the
+spec and from what Hivewood and the beekeeper factory already proved.
+
+Principle: build it the way the director is built, and grow the picture from the renderers
+the consumers already run (both draw SVG heroes with a rig in Remotion).
+
+## Picture
+
+```
+ consumer project (Hivewood first)                         director (separate repo)
+   assets.yaml (assets/v1): heroes, scenes,                  shotplan.json (shotplan/v1),
+   voice lines (text + audio), sounds, licences              checked
+        |                                                         |
+        +--------------------------+------------------------------+
+                                   v   `assembly render` / `check` (CLI, JSON out)
+ +-------------- assembly core (Python, live clone ~/.local/share/assembly) ------------+
+ |  contracts: validate plan (pinned shotplan schema), assets/v1, render/v1             |
+ |  check: plan x assets x adapter capabilities -> ok / failures by shot id             |
+ |  timing: voice drives line shots, silent shots keep plan length -> timeline          |
+ |  lipsync: mouth levels per frame from each line's audio                              |
+ |  lock + timeouts: one render per machine, every stage bounded                        |
+ |  record: render/v1 next to the video, also on failure                                |
+ +----------------------------------+---------------------------------------------------+
+                                    | resolved timeline (props JSON) + read-only asset dir
+                                    v
+ engines/remotion/ (TypeScript, Remotion 2D): Shot, Camera, Hero (SVG rig), Scene, Caption,
+ Transition -> video.mp4                                  (later: other engine adapters)
+                                    |
+                                    v
+ consumer's out/: video.mp4 + video.render.json  -> postpilot reads both; project bot reports
+```
+
+## Parts
+
+1. **Python core, Remotion adapter inside** (ADR 001): package `assembly` (Python 3.12, uv),
+   one CLI `assembly` with `render`, `check`, `record`, `capabilities`. The engine is a
+   Remotion project in `engines/remotion/` driven as a subprocess with a props file, the
+   way Hivewood's `render.py` already works. Adapters share one Python interface:
+   `capabilities()`, `render(timeline, asset_dir, out, timeout)`.
+2. **Contracts** (ADR 002, 003): `schema/assets.v1.json` and `schema/render.v1.json`, JSON
+   Schema, major-versioned like the director's. The `shotplan/v1` schema is read from the
+   director's live clone, never copied or changed here. Samples in `schema/samples/`
+   include 16:9, long narrated, stills, clips and word captions (spec AC 9).
+3. **Assets as files** (ADR 002): a hero is one SVG with the fixed part ids both consumers
+   already use (`legs`, `arm-back`, `body`, `head` with `eyes-*` and `mouth-*`,
+   `arm-front`) plus its rig numbers (neck, shoulders, blink offset, holds) and pose list in
+   the YAML; a scene is an image file (SVG or PNG, optional layers for parallax); a voice
+   line is its id (the script's line id), its text, its audio file and optional word
+   timings; a sound is a file with a name. Every asset carries `source`, `licence`,
+   `commercial` and `ai_generated`. Paths are relative to the YAML and must stay inside
+   the project folder.
+4. **Voice drives timing** (ADR 004, his choice): a shot with lines lasts from its first
+   line's start to its last line's end plus the plan's tail; shots without lines keep the
+   plan's length. Every changed shot is listed in the record (`retimed`: planned and real
+   length). If the total leaves the plan's length by more than the tolerance in the plan's
+   style (default 15%), the render fails naming the longest-stretched shot.
+5. **Capabilities, fail loudly** (ADR 005): the adapter declares the sizes, angles, moves
+   and transitions it renders; `check` refuses any plan asking for more, naming the shot
+   and the field, before any frame is drawn. Remotion 2D v1 plans to support every size;
+   angles `eye`, `high`, `low`, `dutch`, `over_shoulder`; moves `static`, `pan`, `tilt`,
+   `push_in`, `pull_out`, `zoom`, `truck`, `dolly`, `handheld`, `whip_pan`; every
+   transition. `overhead`, `pov`, `crane`, `orbit` fail in 2D v1. `assembly capabilities
+   --json` lets the director avoid them if it chooses (its call, in its repo).
+6. **2D camera**: a shot is the scene plus heroes placed by `frame.where`; shot size sets a
+   crop and scale around the speaking hero (or the frame's center), angle shifts the
+   horizon and tilts, a move interpolates the crop over the shot, `handheld` adds seeded
+   noise. Pure functions of the frame, so a frame renders the same every time.
+7. **Lip sync from audio** (ADR 006): assembly computes mouth levels per frame from each
+   line's audio loudness (Hivewood's proven method, made generic), so no project has to.
+8. **Render record** (ADR 003): `<video>.render.json` (`render/v1`), written at the end of
+   every run, good or failed, with every field of spec F4. `assembly record <video>
+   [--json]` prints it. Hashes: SHA-256 of the plan file, each asset, the output and the
+   engine sources and lockfile.
+9. **One render at a time, timeouts** (ADR 007): an OS file lock in
+   `~/.local/state/assembly/render.lock`; a second call waits up to `--wait` (default 0:
+   refuse at once, so a project's daily cycle decides) and then fails with "busy". Stages
+   (validate, stage, render, hash) each have a timeout; the engine render scales with
+   length (default 3 min per minute of video, at least 5 min). A timed-out render is
+   killed with its child processes.
+10. **Read only on consumers**: assets are read in place; the engine sees them through a
+    temporary staging dir of symlinks outside both repos; assembly writes only the output
+    video and its record (spec AC 7).
+11. **Delivery** (ADR 008): live clone `~/.local/share/assembly` on `main`, run as
+    `uv run --project ~/.local/share/assembly assembly render ...`; the engine's
+    `node_modules` installed by `assembly setup` (`npm ci`, pinned lockfile). Consumers
+    pin the contract majors they speak (`assets/v1`, `render/v1`). Updates reach them by
+    `git pull` of the clone.
+12. **Golden frames** (ADR 009): `samples/` holds a generic hero, scene, voice clip and
+    plan made for this repo (CC0, made by us, no consumer's art). CI renders chosen frames
+    as stills and compares them with `tests/golden/*.png` by per-pixel difference under a
+    small tolerance (fonts and anti-aliasing). A golden change needs the new frames in the
+    PR. Projects keep golden tests with their own heroes in their own repos.
+13. **Hivewood's switch** (ADR 010): the generic parts of Hivewood's renderer (rig, poses,
+    caption, audio, lip sync) are rewritten here without its heroes or scenes. Hivewood
+    then exports its scenes as images, writes `assets.yaml`, and calls assembly for reel
+    002 with its own renderer as fallback; those are Hivewood tasks in Hivewood's window.
+
+## Flows
+
+- **Render (per reel):** project voices its lines -> `director direct` -> checked plan ->
+  `assembly check` (plan x assets x capabilities) -> `assembly render` -> video + record ->
+  project's bot shows a preview or the failure -> postpilot publishes.
+- **Failure:** any stage fails -> exit code non-zero, record with stage, shot id, reason,
+  retries (0 in v1: a deterministic render is not retried), `release_blocked: true`.
+
+## Security and privacy
+
+- Public repo: craft only. A test scans the tree for media outside `samples/` and for the
+  hero, world and cast ids of known consumers (read from their live checkouts in CI-less
+  local runs, from a short deny list otherwise).
+- No network calls at render time (Remotion telemetry and update checks off); no secrets.
+
+## Open for gate 4 (tasks)
+
+- Exact field lists of `assets/v1` and `render/v1` (written as schemas in the first tasks).
+- The 2D camera math per size, angle and move, verified by golden frames.
