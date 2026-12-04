@@ -31,5 +31,10 @@ Answers:
 
 Open for round 2: his confirmation of 2 with the producer's additions; the room v1
 contracts leave for the producer's channels (16:9, long, narration-driven) while v1 code
-covers only Hivewood; repo name and visibility (public like the director?); how a render
-failure reaches him or the project's bot; Remotion's licence for commercial use.
+covers only Hivewood; how a render failure reaches him or the project's bot; Remotion's
+licence for commercial use.
+
+Settled before round 2 (2026-12-04): **repo** `schemchuk/assembly`, **public**, like the
+director. He created it and asked to agree visibility with the producer; the producer's rule
+(its CLAUDE.md: "Public repository: craft only") fits, since assembly keeps no assets,
+renders or anything personal. Anything private a consumer needs stays in that consumer.
