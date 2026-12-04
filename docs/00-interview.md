@@ -67,7 +67,7 @@ Answers (all as recommended):
 4. Hivewood's renderer stays as a fallback until reel 002 ships through assembly without
    failures; then Hivewood retires it in its own window.
 
-## Summary for gate 1 (to confirm)
+## Summary for gate 1 (confirmed by his "так", 2026-12-04)
 
 1. Assembly renders a `shotplan/v1` into a video over a project's assets and ready audio:
    shots, camera moves, transitions, subtitles. Words, voice, publishing stay outside.

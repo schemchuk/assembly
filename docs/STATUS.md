@@ -2,8 +2,8 @@
 
 Handoff for the next session (updated 2026-12-04).
 
-- **Gate:** 1, interview. Rounds 1-2 answered (`docs/00-interview.md`); summary written,
-  waiting for his "так".
+- **Gate:** 2, spec. Gate 1 closed by his "так" (2026-12-04). Spec draft in
+  `docs/01-spec.md`, waiting for his "так".
 - **Repo:** public, `schemchuk/assembly` (agreed with the producer's rule: craft only,
   no assets, renders or anything personal).
-- **Next step:** his "так" on the gate 1 summary, then gate 2 (`docs/01-spec.md`).
+- **Next step:** his "так" on the spec, then gate 3 (`docs/02-architecture.md` + ADRs).
