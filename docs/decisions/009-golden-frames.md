@@ -1,6 +1,6 @@
 # 009 — Golden frames from generic samples
 
-Status: proposed (gate 3).
+Status: accepted 2026-12-04 (gate 3).
 
 **Options.** (a) Render chosen still frames from generic samples and compare pixels with a
 small tolerance; (b) compare whole video hashes; (c) no visual tests.

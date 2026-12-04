@@ -1,6 +1,6 @@
 # 02 — Architecture
 
-Status: draft, waiting for his "так" (gate 3). Source: `docs/01-spec.md`.
+Status: approved 2026-12-04 (his "так", gate 3). Source: `docs/01-spec.md`.
 Each major choice has a decision record in `docs/decisions/` (ADR: options, decision, why).
 Choices 001 and 004 were picked by him with buttons on 2026-12-04; the rest follow from the
 spec and from what Hivewood and the beekeeper factory already proved.

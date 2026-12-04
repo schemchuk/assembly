@@ -1,6 +1,6 @@
 # 002 — `assets/v1`: assets as files, described by one YAML
 
-Status: proposed (gate 3).
+Status: accepted 2026-12-04 (gate 3).
 
 **Options.** (a) A versioned YAML of files (SVG heroes with fixed part ids and rig numbers,
 scene images, voice lines with text and audio, sounds), each with source and licence;

@@ -1,6 +1,6 @@
 # 007 — One render per machine, every stage bounded
 
-Status: proposed (gate 3).
+Status: accepted 2026-12-04 (gate 3).
 
 **Options.** (a) An OS file lock plus per-stage timeouts, a busy call refused by default;
 (b) a queue service; (c) no lock.

@@ -1,6 +1,6 @@
 # 006 — Lip sync from the line audio
 
-Status: proposed (gate 3).
+Status: accepted 2026-12-04 (gate 3).
 
 **Options.** (a) Assembly computes mouth levels per frame from loudness; (b) each project
 supplies mouth levels.

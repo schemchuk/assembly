@@ -1,6 +1,6 @@
 # 003 — Render record `render/v1` next to the video
 
-Status: proposed (gate 3).
+Status: accepted 2026-12-04 (gate 3).
 
 **Options.** (a) A JSON file `<video>.render.json` with a schema, written on success and
 failure; (b) a central database in assembly; (c) a log line only.
