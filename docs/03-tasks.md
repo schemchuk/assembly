@@ -1,6 +1,6 @@
 # 03 — Tasks
 
-Status: draft, waiting for his "так" (gate 4). Source: `docs/02-architecture.md`.
+Status: approved 2026-12-04 (his "так", gate 4). Source: `docs/02-architecture.md`.
 
 One task per branch `feat/<id>-<slug>`, one PR per task, under ~400 changed non-test lines.
 Every task: `ruff check`, `pytest` (and `npm run lint` in `engines/remotion/` once it
