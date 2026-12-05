@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "assembly"
+version = "0.1.0"
+description = "Assembly of an AI video studio: renders a checked shot plan and a project's assets into video"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Volodymyr Shemchuk" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+assembly = "assembly.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/assembly"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
