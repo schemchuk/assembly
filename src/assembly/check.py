@@ -11,6 +11,8 @@ Matching rules:
   sound by it: lower case, every run of other characters a ``-`` ("plate scrape" ->
   ``plate-scrape``).
 - ``format.aspect`` needs a profile of that aspect in the assets.
+- ``transition: end`` closes the reel, so only the last shot may carry it: a shot after it
+  could only be shown by ignoring the plan.
 """
 
 from __future__ import annotations
@@ -48,8 +50,11 @@ def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
     heroes = assets.by_id("heroes")
     lines = assets.by_id("voice")
     sounds = assets.by_id("sounds")
-    for shot in plan.shots:
+    last = len(plan.shots) - 1
+    for number, shot in enumerate(plan.shots):
         where = f"shot {shot['id']!r}"
+        if shot.get("transition") == "end" and number != last:
+            yield f"{where}: transition: 'end' only closes the last shot"
         for field in FIELDS:
             value = shot.get(field)
             if value is not None and not caps.supports(field, value):

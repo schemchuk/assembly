@@ -5,10 +5,12 @@ Generic assets made for this repo for the golden frames (ADR 009), all CC0-1.0:
 - `heroes/hero.svg`: a sample hero with the standard part ids of assets/v1; both cast ids of
   the sample (`hero-a`, `hero-b`) use it.
 - `scenes/room.svg`: a plain room.
-- `voice/*.wav`: synthetic tones in syllables, written by
-  `uv run python -m assembly.golden --voice`.
-- `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.1`): six shots that show idle,
-  a blink, talking, each pose and depth.
+- `voice/*.wav`: synthetic tones in syllables, and `sounds/knock.wav`, a synthetic knock;
+  written by `uv run python -m assembly.golden --voice`.
+- `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.2`, captions word by word; line
+  `l1` has word timings): six shots that show idle, a blink, talking, each pose and depth.
 - `camera.json` (`shotplan/v1`): one silent shot per camera size, angle and move (T08).
+- `transitions.json` (`shotplan/v1`): one shot per transition, a line word by word, a line
+  whole and a sound (T09).
 
 No consumer's heroes or scenes belong here; their golden tests live in their own repos.

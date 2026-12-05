@@ -1,6 +1,6 @@
 # Generic sample assets for assembly's golden frames (ADR 009), made for this repo, CC0-1.0.
-# Two cast ids share the one sample hero; the voice files are synthetic tones.
-contract: assets/v1.1
+# Two cast ids share the one sample hero; the voice and sound files are synthetic tones.
+contract: assets/v1.2
 project: golden-sample
 profiles:
   golden:
@@ -8,6 +8,7 @@ profiles:
     width: 360
     height: 640
     fps: 30
+    captions: words
 heroes:
   - id: hero-a
     svg: heroes/hero.svg
@@ -37,6 +38,9 @@ voice:
     who: hero-a
     text: Hello there.
     audio: voice/l1.wav
+    words:
+      - { text: Hello, start_s: 0.0, end_s: 0.45 }
+      - { text: there., start_s: 0.5, end_s: 0.95 }
     source: synthetic tone made for assembly's golden frames
     licence: CC0-1.0
     commercial: true
@@ -64,6 +68,13 @@ voice:
     text: Ha ha ha!
     audio: voice/l4.wav
     pose: laugh
+    source: synthetic tone made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+sounds:
+  - id: knock
+    audio: sounds/knock.wav
     source: synthetic tone made for assembly's golden frames
     licence: CC0-1.0
     commercial: true

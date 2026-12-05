@@ -1,9 +1,18 @@
 import type { CalculateMetadataFunction } from "remotion";
-import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame } from "remotion";
+import {
+  AbsoluteFill,
+  Html5Audio,
+  Img,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+} from "remotion";
 import { camera, layerStyle } from "./camera";
+import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
 import { poseOf, speaking } from "./pose";
 import { spots } from "./stage";
+import { look, span } from "./transition";
 import type { Shot, Timeline } from "./types";
 
 // Size, fps and length come from the timeline, so the video matches what timing resolved.
@@ -14,22 +23,29 @@ export const reelMetadata: CalculateMetadataFunction<Timeline> = ({ props }) => 
   height: props.height,
 });
 
-// T06 drew the scene per shot and plain cuts, T07 the heroes on it, T08 the camera over both.
-// Transitions, captions and sound (T09) are drawn by their own components later.
+// T06 drew the scene per shot and plain cuts, T07 the heroes on it, T08 the camera over both,
+// T09 the joins (`transition.ts`), the captions over the picture and the audio track.
 const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline }) => {
-  const local = useCurrentFrame();
+  const local = useCurrentFrame() - span(shot).lead; // negative while it comes in early
   const frame = shot.start + local; // absolute: blinks and sways run on across cuts
   const { scene, heroes, width, height } = timeline;
   const rigs = Object.fromEntries(Object.entries(heroes).map(([id, h]) => [id, h.rig]));
   const placed = spots(shot.frame, rigs, width, height);
   const order = [...placed.entries()].sort((a, b) => a[1].z - b[1].z);
   const view = camera(shot, placed, rigs, width, height, local);
+  const join = look(shot, local, width);
+  const blur = view.blur + join.blur;
   return (
     // The blur sits inside the clip, so it smears the stage beyond the edge, not black.
-    <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
-      <AbsoluteFill
-        style={{ filter: view.blur > 0 ? `blur(${view.blur.toFixed(2)}px)` : undefined }}
-      >
+    <AbsoluteFill
+      style={{
+        backgroundColor: "#000",
+        overflow: "hidden",
+        opacity: join.opacity,
+        transform: join.x ? `translateX(${join.x.toFixed(2)}px)` : undefined,
+      }}
+    >
+      <AbsoluteFill style={{ filter: blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined }}>
         <div style={layerStyle(view.scene, width, height)}>
           {scene ? (
             <Img
@@ -50,15 +66,50 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
           ))}
         </div>
       </AbsoluteFill>
+      {join.black > 0 ? (
+        <AbsoluteFill style={{ backgroundColor: "#000", opacity: join.black }} />
+      ) : null}
     </AbsoluteFill>
   );
 };
 
+// Later shots lie over earlier ones, so an incoming dissolve or whip covers the outgoing
+// shot; the captions lie over every shot and stay still through the joins.
 export const Reel: React.FC<Timeline> = (timeline) => (
   <AbsoluteFill style={{ backgroundColor: "#000" }}>
-    {timeline.shots.map((shot) => (
-      <Sequence key={shot.id} from={shot.start} durationInFrames={shot.frames} name={shot.id}>
-        <ShotView shot={shot} timeline={timeline} />
+    {timeline.shots.map((shot) => {
+      const { lead, trail } = span(shot);
+      return (
+        <Sequence
+          key={shot.id}
+          from={shot.start - lead}
+          durationInFrames={shot.frames + lead + trail}
+          name={shot.id}
+        >
+          <ShotView shot={shot} timeline={timeline} />
+        </Sequence>
+      );
+    })}
+    {timeline.captions.map((caption) => (
+      <Sequence
+        key={caption.line_id}
+        from={caption.start}
+        durationInFrames={caption.frames}
+        name={`caption ${caption.line_id}`}
+      >
+        <CaptionView caption={caption} width={timeline.width} height={timeline.height} />
+      </Sequence>
+    ))}
+    {timeline.audio.map((cue, index) => (
+      // A cue plays from its frame to its own end, cut only by the end of the reel.
+      <Sequence
+        key={`${cue.kind}-${cue.id}-${index}`}
+        from={cue.start}
+        durationInFrames={Math.max(1, timeline.frames - cue.start)}
+        name={`${cue.kind} ${cue.id}`}
+        layout="none"
+      >
+        <Html5Audio src={staticFile(cue.audio)} />
       </Sequence>
     ))}
   </AbsoluteFill>

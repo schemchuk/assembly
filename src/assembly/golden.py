@@ -1,11 +1,13 @@
 """Golden frames (ADR 009): chosen stills of the generic samples against stored PNGs.
 
-``samples/`` holds a sample hero, scene, voice and two plans made for this repo (CC0-1.0).
+``samples/`` holds a sample hero, scene, voice, sound and three plans made for this repo
+(CC0-1.0).
 Each plan goes the real way (load, check, timing, the render's timeline) and the engine
 renders its frames; each is compared with ``tests/golden/<name>.png``. ``plan.json`` gives
 the frames named in ``FRAMES`` (heroes, T07); ``camera.json`` has one shot per size, angle
 and move (T08), and ``camera_frames`` names the middle of each size and angle shot and the
-start, middle and end of each move shot.
+start, middle and end of each move shot; ``transitions.json`` has one shot per transition
+(T09), and ``transition_frames`` names each join mid-way and the captions, line and word.
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -40,6 +42,7 @@ SAMPLES = ROOT / "samples"
 GOLDEN = ROOT / "tests" / "golden"
 PLAN = SAMPLES / "plan.json"
 CAMERA = SAMPLES / "camera.json"
+TRANSITIONS = SAMPLES / "transitions.json"
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -117,9 +120,46 @@ def camera_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return out
 
 
+def transition_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the transitions plan: ``transition-<kind>`` mid-way through each join
+    (a cut: the first frame after it; a fade: half way down to black; ``end``: the last
+    frame), ``caption-line`` and ``caption-word`` (the second word lit)."""
+    out: dict[str, int] = {}
+    shots = timeline["shots"]
+    for shot, after in zip(shots, [*shots[1:], None], strict=True):
+        kind, half = shot["out"]["kind"], shot["out"]["frames"]
+        cut = shot["start"] + shot["frames"]
+        if after is None:
+            out[f"transition-{kind}"] = cut - 1
+        elif kind == "fade":
+            out[f"transition-{kind}"] = cut - half // 2
+        else:
+            out[f"transition-{kind}"] = cut
+    for caption in timeline["captions"]:
+        if "words" in caption:
+            out["caption-word"] = caption["start"] + caption["words"][1]["start"] + 2
+        else:
+            out.setdefault("caption-line", caption["start"] + caption["frames"] // 2)
+    return out
+
+
+PLANS = {"plan": PLAN, "camera": CAMERA, "transitions": TRANSITIONS}
+
+
+def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
+    if plan_path == CAMERA:
+        return camera_frames(timeline)
+    if plan_path == TRANSITIONS:
+        return transition_frames(timeline)
+    return FRAMES
+
+
 def all_frames() -> dict[str, int]:
-    """Every golden frame name (both plans)."""
-    return {**FRAMES, **camera_frames(sample_timeline(plan_path=CAMERA)[0])}
+    """Every golden frame name (all three plans)."""
+    out: dict[str, int] = {}
+    for path in PLANS.values():
+        out.update(frames_of(path, sample_timeline(plan_path=path)[0]))
+    return out
 
 
 def render_frames(
@@ -130,15 +170,16 @@ def render_frames(
 ) -> dict[str, Path]:
     timeline, found = sample_timeline(assets_path, plan_path)
     if frames is None:
-        frames = FRAMES if plan_path == PLAN else camera_frames(timeline)
+        frames = frames_of(plan_path, timeline)
     with engine.staged(timeline, found) as staging:
         return engine.stills(staging, frames, out, STILLS_TIMEOUT_S)
 
 
 def render_all(out: Path) -> dict[str, Path]:
-    """Every golden frame of both plans, rendered to ``out``."""
-    pngs = render_frames(out / "plan")
-    pngs.update(render_frames(out / "camera", plan_path=CAMERA))
+    """Every golden frame of the three plans, rendered to ``out``."""
+    pngs: dict[str, Path] = {}
+    for name, path in PLANS.items():
+        pngs.update(render_frames(out / name, plan_path=path))
     return pngs
 
 
@@ -158,14 +199,36 @@ def write_voice(path: Path, seconds: float = 1.0) -> None:
         w.writeframes(samples.tobytes())
 
 
+def write_sound(path: Path, seconds: float = 0.6) -> None:
+    """A synthetic knock: two short 140 Hz bursts that die away."""
+    count = round(seconds * VOICE_RATE)
+    samples = array("h")
+    for i in range(count):
+        t = i / VOICE_RATE
+        hit = t if t < 0.25 else t - 0.25
+        level = math.exp(-hit * 30)
+        samples.append(round(0.7 * 32767 * level * math.sin(2 * math.pi * 140 * t)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(VOICE_RATE)
+        w.writeframes(samples.tobytes())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m assembly.golden", description=__doc__)
     parser.add_argument("--update", action="store_true", help="rewrite tests/golden/")
-    parser.add_argument("--voice", action="store_true", help="rewrite the sample voice WAVs")
+    parser.add_argument(
+        "--voice", action="store_true", help="rewrite the sample voice and sound WAVs"
+    )
     args = parser.parse_args(argv)
     if args.voice:
-        for line in assets_mod.load(SAMPLES / "assets.yaml", check_files=False).items("voice"):
+        found = assets_mod.load(SAMPLES / "assets.yaml", check_files=False)
+        for line in found.items("voice"):
             write_voice(SAMPLES / line["audio"])
+        for sound in found.items("sounds"):
+            write_sound(SAMPLES / sound["audio"])
         return 0
     with tempfile.TemporaryDirectory(prefix="assembly-golden-") as tmp:
         pngs = render_all(Path(tmp))

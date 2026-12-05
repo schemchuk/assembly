@@ -8,8 +8,10 @@
     "node": "^20.19.0 || ^22.13.0 || >=24"
   },
   "dependencies": {
+    "@fontsource/noto-sans": "5.3.0",
     "@remotion/bundler": "4.0.547",
     "@remotion/cli": "4.0.547",
+    "@remotion/fonts": "4.0.547",
     "@remotion/renderer": "4.0.547",
     "react": "19.3.1",
     "react-dom": "19.3.1",
