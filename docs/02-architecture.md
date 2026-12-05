@@ -90,8 +90,11 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    length (default 3 min per minute of video, at least 5 min). A timed-out render is
    killed with its child processes.
 10. **Read only on consumers**: assets are read in place; the engine sees them through a
-    temporary staging dir of symlinks outside both repos; assembly writes only the output
-    video and its record (spec AC 7).
+    temporary staging dir outside both repos, holding read-only copies of the files the
+    timeline uses (changed in T06, 2026-12-05: Remotion's static server refuses symlinks;
+    the dir is removed after every run); assembly writes only the output video and its
+    record (spec AC 7). Until a plan names scenes, a render draws the first scene of the
+    assets or the one `--scene` names.
 11. **Delivery** (ADR 008): live clone `~/.local/share/assembly` on `main`, run as
     `uv run --project ~/.local/share/assembly assembly render ...`; the engine's
     `node_modules` installed by `assembly setup` (`npm ci`, pinned lockfile). Consumers

@@ -35,13 +35,18 @@ Under construction: package, CLI and repo hygiene (T01); the `assets/v1` contrac
 and its loader `assembly.assets.load` (T02); the `render/v1` record
 ([schema/render.v1.json](schema/render.v1.json)), written next to every video and printed by
 `assembly record <video> [--json]` (T03); plan intake and
-`assembly check <plan> <assets>` against the engine's `assembly capabilities [--json]` (T04).
-Next: timing and lip sync (T05).
+`assembly check <plan> <assets>` against the engine's `assembly capabilities [--json]` (T04);
+voice-driven timing and lip sync `assembly.timing.build` (T05); the Remotion engine in
+[engines/remotion/](engines/remotion/), installed by `assembly setup`, and
+`assembly render <plan> <assets> -o <video> [--wait S] [--timeout S]`: one render per
+machine, every stage under a timeout, a record on every run; it draws the scene and plain
+cuts so far (T06). Next: heroes and golden frames (T07).
 
 ## Develop
 
 ```
 uv sync
+uv run assembly setup     # the engine: npm ci from the lockfile, its headless browser
 uv run assembly --version
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 ```
