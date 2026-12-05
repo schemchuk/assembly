@@ -1,0 +1,70 @@
+# Generic sample assets for assembly's golden frames (ADR 009), made for this repo, CC0-1.0.
+# Two cast ids share the one sample hero; the voice files are synthetic tones.
+contract: assets/v1.1
+project: golden-sample
+profiles:
+  golden:
+    aspect: "9:16"
+    width: 360
+    height: 640
+    fps: 30
+heroes:
+  - id: hero-a
+    svg: heroes/hero.svg
+    rig: { viewbox: [300, 400], neck: [150, 165], front: [208, 188], back: [92, 188], blink: 0 }
+    poses: [idle, talking, point, shrug, laugh]
+    source: made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: hero-b
+    svg: heroes/hero.svg
+    rig: { viewbox: [300, 400], neck: [150, 165], front: [208, 188], back: [92, 188], blink: 48 }
+    poses: [idle, talking, point, shrug, laugh]
+    source: made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+scenes:
+  - id: room
+    image: scenes/room.svg
+    source: made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+voice:
+  - id: l1
+    who: hero-a
+    text: Hello there.
+    audio: voice/l1.wav
+    source: synthetic tone made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: l2
+    who: hero-b
+    text: Look over there.
+    audio: voice/l2.wav
+    pose: point
+    source: synthetic tone made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: l3
+    who: hero-a
+    text: Who knows?
+    audio: voice/l3.wav
+    pose: shrug
+    source: synthetic tone made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: l4
+    who: hero-b
+    text: Ha ha ha!
+    audio: voice/l4.wav
+    pose: laugh
+    source: synthetic tone made for assembly's golden frames
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

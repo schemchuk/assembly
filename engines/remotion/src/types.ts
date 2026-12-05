@@ -1,15 +1,23 @@
 // The resolved timeline `assembly.timing.build` writes (format 1), plus what the render adds:
-// the scene image. Paths are relative to the staging dir, served as static files.
+// the scene image and the heroes in frame. Paths are relative to the staging dir, served as
+// static files.
+
+export type Mouth = 0 | 1 | 2;
 
 export type Line = {
   id: string;
   who: string | null;
   text: string;
   audio: string;
+  pose: string;
   start: number;
   frames: number;
-  mouth: string;
+  mouth: string; // one digit per frame of the line: 0 closed, 1 open, 2 wide
 };
+
+export type Where = "left" | "center" | "right" | "foreground" | "background" | "off_screen";
+
+export type Member = { who: string; where: Where };
 
 export type Shot = {
   id: string;
@@ -21,8 +29,23 @@ export type Shot = {
   angle: string;
   move: string;
   transition: string;
+  frame: Member[];
+  action: string;
   lines: Line[];
 };
+
+export type Point = [number, number];
+
+export type Rig = {
+  viewbox: Point;
+  neck: Point;
+  front: Point;
+  back: Point;
+  blink?: number;
+  holds?: boolean;
+};
+
+export type HeroAsset = { svg: string; rig: Rig; poses: string[] };
 
 export type Timeline = {
   format: number;
@@ -32,5 +55,6 @@ export type Timeline = {
   fps: number;
   frames: number;
   scene: { id: string; image: string } | null;
+  heroes: Record<string, HeroAsset>;
   shots: Shot[];
 };

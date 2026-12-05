@@ -275,6 +275,31 @@ def render(staging: Staging, timeout: float, engine_dir: Path = ENGINE_DIR) -> P
     return staging.video
 
 
+def stills(
+    staging: Staging,
+    frames: dict[str, int],
+    out: Path,
+    timeout: float,
+    engine_dir: Path = ENGINE_DIR,
+) -> dict[str, Path]:
+    """Render still frames of the staged timeline to ``out/<name>.png`` (golden frames):
+    one bundle and one browser for all of them. Returns the PNG of each name."""
+    problem = not_ready(engine_dir)
+    if problem:
+        raise EngineError(problem)
+    out.mkdir(parents=True, exist_ok=True)
+    job = staging.root / "stills.json"
+    spec = {"props": str(staging.props), "public": str(staging.public), "out": str(out)}
+    job.write_text(json.dumps({**spec, "frames": frames}), encoding="utf-8")
+    command = ["node", str(engine_dir / "stills.mjs"), str(job)]
+    run(command, cwd=engine_dir, log=staging.log, timeout=timeout)
+    pngs = {name: out / f"{name}.png" for name in frames}
+    missing = [name for name, png in pngs.items() if not png.is_file()]
+    if missing:
+        raise EngineError(f"no still for {', '.join(missing)}: {tail(staging.log)}")
+    return pngs
+
+
 def setup(engine_dir: Path = ENGINE_DIR, timeout: float = SETUP_TIMEOUT_S) -> None:
     """Install the engine from its pinned lockfile and fetch its headless browser."""
     log = Path(tempfile.mkstemp(prefix="assembly-setup-", suffix=".log")[1])

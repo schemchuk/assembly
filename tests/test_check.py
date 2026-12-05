@@ -218,3 +218,34 @@ def test_capabilities_json(director: Path, capsys: pytest.CaptureFixture[str]) -
         assert set(caps[key]) <= set(enums[field]), f"{key} names a value the plan cannot hold"
     missing = {v for f, k in FIELDS.items() for v in enums[f] if v not in caps[k]}
     assert missing == {"overhead", "pov", "crane", "orbit"}
+
+
+def test_line_pose_must_be_one_of_the_heroes(
+    plan_doc: dict[str, Any], assets_doc: dict[str, Any]
+) -> None:
+    next(v for v in assets_doc["voice"] if v["id"] == "l1")["pose"] = "point"
+    assert run(plan_doc, assets_doc) == [
+        "shot 's1': line_ids[0]: hero 'a' has no pose 'point' (line 'l1')"
+    ]
+
+
+def test_line_pose_the_adapter_cannot_draw(
+    plan_doc: dict[str, Any], assets_doc: dict[str, Any]
+) -> None:
+    next(v for v in assets_doc["voice"] if v["id"] == "l1")["pose"] = "dance"
+    next(h for h in assets_doc["heroes"] if h["id"] == "a")["poses"].append("dance")
+    assert run(plan_doc, assets_doc) == [
+        "shot 's1': line_ids[0]: pose 'dance' of line 'l1' is not drawn by remotion-2d"
+    ]
+
+
+def test_speaker_off_screen_takes_no_pose(
+    plan_doc: dict[str, Any], assets_doc: dict[str, Any]
+) -> None:
+    next(v for v in assets_doc["voice"] if v["id"] == "l1")["pose"] = "point"
+    shot(plan_doc, "s1")["frame"][0]["where"] = "off_screen"
+    assert run(plan_doc, assets_doc) == []
+
+
+def test_capabilities_list_the_poses() -> None:
+    assert REMOTION_2D.as_json()["poses"] == ["idle", "talking", "point", "shrug", "laugh"]

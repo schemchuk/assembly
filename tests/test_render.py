@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 import yaml
 
-from assembly import engine, lock, record
+from assembly import engine, lock, record, timing
 from assembly import plan as plan_mod
 from assembly import render as render_mod
 from assembly.assets import HERO_PARTS
@@ -323,3 +323,19 @@ def test_real_engine_timeout_leaves_no_process(plan_file: Path, project: Path) -
     while engine_processes() - before and time.monotonic() < deadline:
         time.sleep(0.1)
     assert engine_processes() - before == set()
+
+
+def test_dress_adds_the_scene_and_the_heroes_in_frame(plan_file: Path, project: Path) -> None:
+    found_plan = plan_mod.load(plan_file)
+    found_assets = load_assets(project)
+    plan_doc = copy.deepcopy(found_plan.doc)
+    for item in plan_doc["shots"]:
+        item["frame"] = [m for m in item["frame"] if m["who"] != "cat"]
+    plan_doc["shots"][0]["frame"].append({"who": "cat", "where": "off_screen"})
+    found_plan = plan_mod.Plan(source=plan_file, doc=plan_doc)
+    scene = found_assets.items("scenes")[0]
+    line = render_mod.dress(timing.build(found_plan, found_assets), found_assets, scene)
+    assert line["scene"] == {"id": "kitchen", "image": "scenes/kitchen.svg"}
+    assert sorted(line["heroes"]) == ["a", "b"]  # the cat is only heard here
+    hero = found_assets.by_id("heroes")["a"]
+    assert line["heroes"]["a"] == {k: hero[k] for k in ("svg", "rig", "poses")}

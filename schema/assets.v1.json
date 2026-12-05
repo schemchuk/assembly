@@ -191,6 +191,10 @@
           "minLength": 1
         },
         "audio": { "$ref": "#/$defs/path" },
+        "pose": {
+          "description": "The pose the speaker takes while this line plays (default talking); one of the hero's poses. Added in assets/v1.1.",
+          "$ref": "#/$defs/id"
+        },
         "words": {
           "description": "Word timings for word-by-word captions; joined by spaces they equal the text.",
           "type": "array",

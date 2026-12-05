@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <!-- Generic sample hero for assembly's golden frames. Made for this repo, CC0-1.0. -->
+  <g id="legs" fill="#3d3a4b">
+    <rect x="112" y="296" width="30" height="90" rx="13"/>
+    <rect x="158" y="296" width="30" height="90" rx="13"/>
+    <ellipse cx="122" cy="388" rx="24" ry="10"/>
+    <ellipse cx="178" cy="388" rx="24" ry="10"/>
+  </g>
+  <g id="arm-back">
+    <rect x="78" y="178" width="28" height="104" rx="14" fill="#2b7a78"/>
+    <circle cx="92" cy="286" r="15" fill="#e2b48e"/>
+  </g>
+  <g id="body">
+    <rect x="96" y="166" width="108" height="150" rx="44" fill="#3aafa9"/>
+    <rect x="100" y="268" width="100" height="14" fill="#2b7a78"/>
+    <circle cx="150" cy="210" r="7" fill="#feffff"/>
+    <circle cx="150" cy="240" r="7" fill="#feffff"/>
+  </g>
+  <g id="head">
+    <circle cx="88" cy="110" r="11" fill="#e2b48e"/>
+    <circle cx="212" cy="110" r="11" fill="#e2b48e"/>
+    <circle cx="150" cy="105" r="64" fill="#f2c7a0"/>
+    <path d="M88 92 Q96 30 150 38 Q206 30 212 92 Q190 62 150 66 Q112 62 88 92Z" fill="#5c3d2e"/>
+    <g id="eyes-open" fill="#222">
+      <circle cx="128" cy="104" r="8"/>
+      <circle cx="172" cy="104" r="8"/>
+    </g>
+    <g id="eyes-closed" style="display:none" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round">
+      <path d="M119 105 Q128 112 137 105"/>
+      <path d="M163 105 Q172 112 181 105"/>
+    </g>
+    <g id="mouth-closed">
+      <path d="M134 138 Q150 146 166 138" fill="none" stroke="#7a2e2e" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="mouth-open" style="display:none">
+      <ellipse cx="150" cy="140" rx="14" ry="9" fill="#7a2e2e"/>
+    </g>
+    <g id="mouth-wide" style="display:none">
+      <ellipse cx="150" cy="143" rx="18" ry="16" fill="#7a2e2e"/>
+      <ellipse cx="150" cy="152" rx="10" ry="5" fill="#e06666"/>
+    </g>
+  </g>
+  <g id="arm-front">
+    <rect x="194" y="178" width="28" height="104" rx="14" fill="#3aafa9"/>
+    <circle cx="208" cy="286" r="15" fill="#f2c7a0"/>
+  </g>
+</svg>

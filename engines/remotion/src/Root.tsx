@@ -12,6 +12,7 @@ const SAMPLE: Timeline = {
   fps: 30,
   frames: 60,
   scene: null,
+  heroes: {},
   shots: [],
 };
 
