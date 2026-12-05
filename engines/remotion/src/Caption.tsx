@@ -26,6 +26,9 @@ export const CaptionView: React.FC<{ caption: Caption; width: number; height: nu
         top: height * 0.7,
         display: "flex",
         justifyContent: "center",
+        // Its own layer: Chrome then draws the text with grey anti-aliasing, never with
+        // colour (LCD) fringes that depend on the machine, so captions match everywhere.
+        willChange: "transform",
       }}
     >
       <div
