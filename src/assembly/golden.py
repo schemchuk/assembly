@@ -1,8 +1,11 @@
 """Golden frames (ADR 009): chosen stills of the generic samples against stored PNGs.
 
-``samples/`` holds a sample hero, scene, voice and plan made for this repo (CC0-1.0). The
-sample plan goes the real way (load, check, timing, the render's timeline) and the engine
-renders the frames named in ``FRAMES``; each is compared with ``tests/golden/<name>.png``.
+``samples/`` holds a sample hero, scene, voice and two plans made for this repo (CC0-1.0).
+Each plan goes the real way (load, check, timing, the render's timeline) and the engine
+renders its frames; each is compared with ``tests/golden/<name>.png``. ``plan.json`` gives
+the frames named in ``FRAMES`` (heroes, T07); ``camera.json`` has one shot per size, angle
+and move (T08), and ``camera_frames`` names the middle of each size and angle shot and the
+start, middle and end of each move shot.
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -35,6 +38,8 @@ from assembly.render import dress
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "samples"
 GOLDEN = ROOT / "tests" / "golden"
+PLAN = SAMPLES / "plan.json"
+CAMERA = SAMPLES / "camera.json"
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -82,9 +87,11 @@ def compare(actual: Path, expected: Path) -> Diff:
         )
 
 
-def sample_timeline(assets_path: Path | None = None) -> tuple[dict[str, Any], assets_mod.Assets]:
-    """The engine's timeline for the sample plan, the way `assembly render` builds it."""
-    found_plan = plan_mod.load(SAMPLES / "plan.json")
+def sample_timeline(
+    assets_path: Path | None = None, plan_path: Path = PLAN
+) -> tuple[dict[str, Any], assets_mod.Assets]:
+    """The engine's timeline for a sample plan, the way `assembly render` builds it."""
+    found_plan = plan_mod.load(plan_path)
     found = assets_mod.load(assets_path or SAMPLES / "assets.yaml")
     problems = check(found_plan, found, DEFAULT)
     if problems:
@@ -94,12 +101,45 @@ def sample_timeline(assets_path: Path | None = None) -> tuple[dict[str, Any], as
     return dress(line, found, scenes[0] if scenes else None), found
 
 
+def camera_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the camera plan: ``size-<size>``, ``angle-<angle>`` (middle frames) and
+    ``move-<move>-start|mid|end``."""
+    out: dict[str, int] = {}
+    for shot in timeline["shots"]:
+        kind = shot["id"].split("-", 1)[0]
+        start, frames = shot["start"], shot["frames"]
+        if kind in ("size", "angle"):
+            out[f"{kind}-{shot[kind]}"] = start + frames // 2
+        elif kind == "move":
+            out[f"move-{shot['move']}-start"] = start
+            out[f"move-{shot['move']}-mid"] = start + frames // 2
+            out[f"move-{shot['move']}-end"] = start + frames - 1
+    return out
+
+
+def all_frames() -> dict[str, int]:
+    """Every golden frame name (both plans)."""
+    return {**FRAMES, **camera_frames(sample_timeline(plan_path=CAMERA)[0])}
+
+
 def render_frames(
-    out: Path, frames: dict[str, int] | None = None, assets_path: Path | None = None
+    out: Path,
+    frames: dict[str, int] | None = None,
+    assets_path: Path | None = None,
+    plan_path: Path = PLAN,
 ) -> dict[str, Path]:
-    timeline, found = sample_timeline(assets_path)
+    timeline, found = sample_timeline(assets_path, plan_path)
+    if frames is None:
+        frames = FRAMES if plan_path == PLAN else camera_frames(timeline)
     with engine.staged(timeline, found) as staging:
-        return engine.stills(staging, frames or FRAMES, out, STILLS_TIMEOUT_S)
+        return engine.stills(staging, frames, out, STILLS_TIMEOUT_S)
+
+
+def render_all(out: Path) -> dict[str, Path]:
+    """Every golden frame of both plans, rendered to ``out``."""
+    pngs = render_frames(out / "plan")
+    pngs.update(render_frames(out / "camera", plan_path=CAMERA))
+    return pngs
 
 
 def write_voice(path: Path, seconds: float = 1.0) -> None:
@@ -128,9 +168,11 @@ def main(argv: list[str] | None = None) -> int:
             write_voice(SAMPLES / line["audio"])
         return 0
     with tempfile.TemporaryDirectory(prefix="assembly-golden-") as tmp:
-        pngs = render_frames(Path(tmp))
+        pngs = render_all(Path(tmp))
         if args.update:
             GOLDEN.mkdir(parents=True, exist_ok=True)
+            for old in GOLDEN.glob("*.png"):
+                old.unlink()
             for name, png in pngs.items():
                 shutil.copyfile(png, GOLDEN / f"{name}.png")
             print(f"wrote {len(pngs)} frames to {GOLDEN}")

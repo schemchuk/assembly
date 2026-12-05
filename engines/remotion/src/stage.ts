@@ -1,7 +1,7 @@
 import type { Member, Rig, Where } from "./types";
 
-// Where a hero stands in the full frame, by `frame.where` of the plan. The camera (T08)
-// crops and scales this stage; here every shot is seen whole.
+// Where a hero stands in the full frame, by `frame.where` of the plan. The camera
+// (`camera.ts`) then turns, crops and scales this stage.
 
 export type Spot = { x: number; y: number; width: number; height: number; z: number };
 
