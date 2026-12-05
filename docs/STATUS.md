@@ -22,13 +22,14 @@ Handoff for the next session (updated 2026-12-05, after T10).
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
 - **Consumer guide:** `docs/consumers.md` (what a project does to switch; one task per part).
 - **Next step:** T11 (Hivewood reel 002, acceptance, spec AC 1), branch
-  `feat/T11-reel-002`. Blocked on Hivewood: its side of the switch (ADR 010: export scenes
-  as images, write `assets.yaml`, call assembly with its own renderer as fallback) has no
-  tasks in `hivewood/docs/03-tasks.md` yet; they go through Hivewood's gates in Hivewood's
-  window, in the producer's order. The director's side is done (its STATUS: plans for 002
-  are made again by the consumer with `hivewood beats` + `director direct --avoid
-  angle:overhead,pov --avoid move:crane,orbit`). Here: fix what reel 002 reveals, record
-  the result.
+  `feat/T11-reel-002`. Waits for Hivewood's T32-T36 (the five parts of
+  `docs/consumers.md`, his "так" 2026-12-05, hivewood 2a0126d), done one window each; the
+  window that closes T36 messages this project, then T11 starts. A plan's `sound` text not
+  in the assets fails `check`: Hivewood's T35 maps each plan sound to one of its files.
+  Proposed to him, no answer yet: the director takes a project's list of sounds (a
+  director change, after reel 002). The director's side is done (plans for 002 come from
+  `hivewood beats` + `director direct --avoid angle:overhead,pov --avoid
+  move:crane,orbit`). Here: fix what reel 002 reveals, record the result.
   Run `uv run assembly setup` once per clone. The director's clone:
   `~/.local/share/director`, or `ASSEMBLY_DIRECTOR` (CI checks it out into `.director`).
 - **Notes:** `schema/samples/` validate with `check_files=False`; real generic
