@@ -39,8 +39,9 @@ and its loader `assembly.assets.load` (T02); the `render/v1` record
 voice-driven timing and lip sync `assembly.timing.build` (T05); the Remotion engine in
 [engines/remotion/](engines/remotion/), installed by `assembly setup`, and
 `assembly render <plan> <assets> -o <video> [--wait S] [--timeout S]`: one render per
-machine, every stage under a timeout, a record on every run; it draws the scene and plain
-cuts so far (T06). Next: heroes and golden frames (T07).
+machine, every stage under a timeout, a record on every run (T06); heroes on the scene: SVG
+rig, blink, lip sync, the line's pose (`talking`, `point`, `shrug`, `laugh`, `idle`), placed
+by the plan's `frame.where`, checked by golden frames (T07). Next: the 2D camera (T08).
 
 ## Develop
 
@@ -54,6 +55,15 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 Tests read the `shotplan/v1` schema from a clone of
 [schemchuk/director](https://github.com/schemchuk/director): `~/.local/share/director` by
 default, or the folder in `ASSEMBLY_DIRECTOR`.
+
+Golden frames: [samples/](samples/) holds a generic hero, scene, voice and plan made for this
+repo (CC0-1.0); chosen stills of it are compared with [tests/golden/](tests/golden/). A change
+that is meant to move pixels ships the new frames in its PR:
+
+```
+uv run python -m assembly.golden            # compare and print each frame's difference
+uv run python -m assembly.golden --update   # rewrite tests/golden/
+```
 
 This repo holds craft only: no consumer's heroes, scenes, renders or anything personal. A test
 fails on media files outside `samples/` and `tests/golden/` and on known consumers' ids

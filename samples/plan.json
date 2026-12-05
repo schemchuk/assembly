@@ -1,0 +1,47 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-golden-001",
+  "script_id": "golden-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-05T12:00:00Z",
+  "length_s": 9,
+  "format": { "aspect": "9:16" },
+  "shots": [
+    {
+      "id": "s1", "beat_id": "b1", "start_s": 0, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-a", "where": "left" }, { "who": "hero-b", "where": "right" }],
+      "action": "Both stand and wait.", "transition": "cut"
+    },
+    {
+      "id": "s2", "beat_id": "b1", "start_s": 1.5, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-a", "where": "left" }, { "who": "hero-b", "where": "right" }],
+      "action": "A talks.", "line_ids": ["l1"], "transition": "cut"
+    },
+    {
+      "id": "s3", "beat_id": "b2", "start_s": 3, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-a", "where": "left" }, { "who": "hero-b", "where": "right" }],
+      "action": "B points.", "line_ids": ["l2"], "transition": "cut"
+    },
+    {
+      "id": "s4", "beat_id": "b2", "start_s": 4.5, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-a", "where": "center" }],
+      "action": "A shrugs.", "line_ids": ["l3"], "transition": "cut"
+    },
+    {
+      "id": "s5", "beat_id": "b3", "start_s": 6, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-b", "where": "center" }],
+      "action": "B laughs.", "line_ids": ["l4"], "transition": "cut"
+    },
+    {
+      "id": "s6", "beat_id": "b3", "start_s": 7.5, "length_s": 1.5,
+      "size": "wide", "angle": "eye", "move": "static",
+      "frame": [{ "who": "hero-a", "where": "foreground" }, { "who": "hero-b", "where": "background" }],
+      "action": "A steps up close, B stays behind.", "transition": "end"
+    }
+  ]
+}

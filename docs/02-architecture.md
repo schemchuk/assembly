@@ -48,7 +48,10 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
 3. **Assets as files** (ADR 002): a hero is one SVG with the fixed part ids both consumers
    already use (`legs`, `arm-back`, `body`, `head` with `eyes-*` and `mouth-*`,
    `arm-front`) plus its rig numbers (neck, shoulders, blink offset, holds) and pose list in
-   the YAML; a scene is an image file (SVG or PNG, optional layers for parallax); a voice
+   the YAML; a `shotplan/v1` shot names no pose, so a voice line may name the pose its
+   speaker takes while it plays (`pose`, default `talking`, assets/v1.1, T07): `check`
+   refuses a pose the hero does not list or the engine does not draw; a silent hero stands
+   `idle`; a scene is an image file (SVG or PNG, optional layers for parallax); a voice
    line is its id (the script's line id), its text, its audio file and optional word
    timings; a sound is a file with a name. Every asset carries `source`, `licence`,
    `commercial` and `ai_generated`. Paths are relative to the YAML and must stay inside
@@ -104,7 +107,9 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     plan made for this repo (CC0, made by us, no consumer's art). CI renders chosen frames
     as stills and compares them with `tests/golden/*.png` by per-pixel difference under a
     small tolerance (fonts and anti-aliasing). A golden change needs the new frames in the
-    PR. Projects keep golden tests with their own heroes in their own repos.
+    PR. T07: a frame matches when at most 0.1% of its pixels differ by more than 40 of 255
+    in a channel; the stills come from one bundle (`engines/remotion/stills.mjs`), and
+    `python -m assembly.golden --update` rewrites them. Projects keep golden tests with their own heroes in their own repos.
 13. **Hivewood's switch** (ADR 010): the generic parts of Hivewood's renderer (rig, poses,
     caption, audio, lip sync) are rewritten here without its heroes or scenes. Hivewood
     then exports its scenes as images, writes `assets.yaml`, and calls assembly for reel

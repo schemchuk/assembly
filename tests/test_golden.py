@@ -1,0 +1,90 @@
+"""Heroes and golden frames (T07, ADR 009): the sample frames match the stored PNGs, a moved
+arm does not. The renders run only when the engine is installed (`assembly setup`)."""
+
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw
+
+from assembly import engine, golden
+from assembly.capabilities import DEFAULT
+
+needs_engine = pytest.mark.skipif(
+    engine.not_ready() is not None, reason="engine not installed (assembly setup)"
+)
+
+
+def test_frames_cover_idle_talking_and_each_pose() -> None:
+    timeline, _ = golden.sample_timeline()
+    lines = [line for shot in timeline["shots"] for line in shot["lines"]]
+    for pose in DEFAULT.poses:
+        assert pose in golden.FRAMES
+        if pose == "idle":
+            continue
+        frame = golden.FRAMES[pose]
+        line = next(x for x in lines if x["start"] <= frame < x["start"] + x["frames"])
+        assert line["pose"] == pose
+        assert line["mouth"][frame - line["start"]] != "0", f"{pose}: mouth shut"
+
+
+def test_golden_files_exist_for_every_frame() -> None:
+    assert sorted(p.stem for p in golden.GOLDEN.glob("*.png")) == sorted(golden.FRAMES)
+
+
+def picture(path: Path, box: tuple[int, int, int, int] | None, shade: int = 0) -> Path:
+    image = Image.new("RGB", (100, 100), (200 + shade, 180, 160))
+    if box:
+        ImageDraw.Draw(image).rectangle(box, fill=(20, 60, 90))
+    image.save(path)
+    return path
+
+
+def test_compare_passes_noise_and_fails_a_move(tmp_path: Path) -> None:
+    base = picture(tmp_path / "base.png", (40, 20, 50, 80))
+    assert golden.compare(base, base).matches
+    shaded = picture(tmp_path / "shaded.png", (40, 20, 50, 80), shade=golden.PIXEL_TOLERANCE)
+    assert golden.compare(shaded, base).matches  # anti-aliasing and colour noise
+    moved = picture(tmp_path / "moved.png", (45, 20, 55, 80))
+    diff = golden.compare(moved, base)
+    assert not diff.matches and diff.pixels == 2 * 5 * 61
+
+
+def test_compare_fails_another_size(tmp_path: Path) -> None:
+    base = picture(tmp_path / "base.png", None)
+    Image.new("RGB", (100, 50)).save(tmp_path / "small.png")
+    assert not golden.compare(tmp_path / "small.png", base).matches
+
+
+@pytest.fixture(scope="module")
+def rendered(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    return golden.render_frames(tmp_path_factory.mktemp("golden"))
+
+
+@needs_engine
+@pytest.mark.parametrize("name", sorted(golden.FRAMES))
+def test_frame_matches_golden(rendered: dict[str, Path], name: str) -> None:
+    diff = golden.compare(rendered[name], golden.GOLDEN / f"{name}.png")
+    assert diff.matches, (
+        f"{name}: {diff.share:.3%} of pixels differ, see {rendered[name]}; "
+        "if the change is meant, run `uv run python -m assembly.golden --update`"
+    )
+
+
+@needs_engine
+def test_moved_arm_fails(tmp_path: Path) -> None:
+    samples = shutil.copytree(golden.SAMPLES, tmp_path / "samples")
+    svg = samples / "heroes" / "hero.svg"
+    text, count = re.subn(
+        r'(<g id="arm-front">)(.*?)(</g>)',
+        r'\1<g transform="translate(14 0)">\2</g>\3',
+        svg.read_text(encoding="utf-8"),
+        flags=re.S,
+    )
+    assert count == 1
+    svg.write_text(text, encoding="utf-8")
+    pngs = golden.render_frames(
+        tmp_path / "out", {"idle": golden.FRAMES["idle"]}, samples / "assets.yaml"
+    )
+    assert not golden.compare(pngs["idle"], golden.GOLDEN / "idle.png").matches

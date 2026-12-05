@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <!-- Generic sample scene for assembly's golden frames. Made for this repo, CC0-1.0. -->
+  <rect width="1080" height="1920" fill="#f4e9d8"/>
+  <rect y="1300" width="1080" height="620" fill="#c9a77c"/>
+  <rect y="1290" width="1080" height="20" fill="#8c6b4a"/>
+  <rect x="300" y="300" width="480" height="560" fill="#9fd3e8" stroke="#8c6b4a" stroke-width="24"/>
+  <rect x="528" y="300" width="24" height="560" fill="#8c6b4a"/>
+  <rect x="300" y="568" width="480" height="24" fill="#8c6b4a"/>
+  <circle cx="420" cy="420" r="50" fill="#fff6c2"/>
+  <rect x="80" y="1020" width="160" height="280" rx="16" fill="#6b8f71"/>
+  <ellipse cx="160" cy="1000" rx="110" ry="60" fill="#89b38f"/>
+</svg>
