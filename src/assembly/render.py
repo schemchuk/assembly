@@ -2,14 +2,15 @@
 
 Stages, each bounded by a timeout: validate (plan and assets), check (plan x assets x
 adapter), timing (voice drives the cuts), then under the machine's render lock: stage (the
-symlink dir), render (the engine) and hash (output and record). Whatever happens, the run
+staging dir), render (the engine) and hash (output and record). Whatever happens, the run
 ends with a record next to the output; a failure names its stage, the shot when there is
 one, and blocks the release.
 
 Assembly writes only the output video and its record (spec AC 7). The video appears in one
 step when it is whole; a failed run leaves no new video.
 
-T06 draws the scene and plain cuts; the full record checks of every stage come with T10.
+T06 draws the scene and plain cuts, T07 the heroes; the full record checks of every stage
+come with T10.
 """
 
 from __future__ import annotations
@@ -195,6 +196,30 @@ def pick_scene(found: assets_mod.Assets, name: str | None) -> dict[str, Any] | N
     raise Failed("validate", [f"scene {name!r} not in the assets"])
 
 
+def dress(
+    line: dict[str, Any], found: assets_mod.Assets, scene: dict[str, Any] | None
+) -> dict[str, Any]:
+    """The timeline plus what the engine draws it with: the scene and the heroes in frame
+    (SVG path, rig, poses). Paths stay relative to the assets YAML."""
+    heroes = found.by_id("heroes")
+    drawn = {
+        m["who"] for shot in line["shots"] for m in shot["frame"] if m["where"] != "off_screen"
+    }
+    return {
+        **line,
+        "scene": (
+            {key: scene[key] for key in ("id", "image", "layers") if key in scene}
+            if scene
+            else None
+        ),
+        "heroes": {
+            who: {key: heroes[who][key] for key in ("svg", "rig", "poses")}
+            for who in sorted(drawn)
+            if who in heroes
+        },
+    }
+
+
 def publish(video: Path, out: Path) -> None:
     """Put the finished video at ``out`` in one step (copy beside it, then rename)."""
     temp = out.with_name(f".{out.name}.{os.getpid()}.tmp")
@@ -245,12 +270,7 @@ def stages(
             line = timing.build(found_plan, found_assets, profile=profile, director=director)
         except timing.TimingError as err:
             raise Failed("timing", err.problems) from None
-        line["scene"] = (
-            {key: chosen[key] for key in ("id", "image", "layers") if key in chosen}
-            if chosen
-            else None
-        )
-        state.timeline = line
+        state.timeline = line = dress(line, found_assets, chosen)
 
     with ExitStack() as stack:
         try:
