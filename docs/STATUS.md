@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05, after T09).
+Handoff for the next session (updated 2026-12-05, after T10).
 
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11).
 - **Done:** T01 (scaffold, CLI, hygiene, CI) PR #1; T02 (`assets/v1` schema, loader
@@ -14,17 +14,20 @@ Handoff for the next session (updated 2026-12-05, after T09).
   `frame.where`; golden frames from `samples/`, `assembly.golden`) PR #7;
   T08 (2D camera: sizes, angles, moves) PR #8;
   T09 (every transition, captions verbatim line or word by word via profile `captions` in
-  assets/v1.2, voice and sounds on an audio track as long as the video) PR #9.
+  assets/v1.2, voice and sounds on an audio track as long as the video) PR #9;
+  T10 (end to end: same plan and assets give the same video bytes and record bar
+  `record.RUN_FIELDS`; every stage failure, stage timeout or unplanned error leaves a valid
+  record) PR #10.
 - **Repo:** public, `schemchuk/assembly` (producer's rule: craft only, no assets, renders or
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
-- **Next step:** T10 (end to end and the full record), branch `feat/T10-end-to-end`.
-  `assembly render` ties T04-T09: check, timing, render, hashes, record on success and on
-  every failure stage. Accept: spec AC 2 (same frames and same record bar time and machine),
-  AC 3, AC 5, AC 7 on the sample plan; a failure in each stage leaves a valid record with
-  `release_blocked: true`. Golden frames: `assembly.golden` (`FRAMES`, `camera_frames`,
-  `transition_frames`, `all_frames`), `uv run python -m assembly.golden --update` rewrites
-  all of `tests/golden/`; a failed golden test in CI uploads what it rendered
-  (artifact `rendered-frames`).
+- **Next step:** T11 (Hivewood reel 002, acceptance, spec AC 1), branch
+  `feat/T11-reel-002`. Blocked on Hivewood: its side of the switch (ADR 010: export scenes
+  as images, write `assets.yaml`, call assembly with its own renderer as fallback) has no
+  tasks in `hivewood/docs/03-tasks.md` yet; they go through Hivewood's gates in Hivewood's
+  window, in the producer's order. The director's side is done (its STATUS: plans for 002
+  are made again by the consumer with `hivewood beats` + `director direct --avoid
+  angle:overhead,pov --avoid move:crane,orbit`). Here: fix what reel 002 reveals, record
+  the result.
   Run `uv run assembly setup` once per clone. The director's clone:
   `~/.local/share/director`, or `ASSEMBLY_DIRECTOR` (CI checks it out into `.director`).
 - **Notes:** `schema/samples/` validate with `check_files=False`; real generic
@@ -42,4 +45,6 @@ Handoff for the next session (updated 2026-12-05, after T09).
   joins never move frames (architecture part 13). Captions: Noto Sans Bold from npm
   (OFL, NOTICE); the caption layer has `will-change: transform` so Chrome draws grey, not
   LCD, anti-aliasing (CI drew colour fringes otherwise); `scripts/captions.mjs` runs
-  `src/captions.ts` under Node (type stripping, Node >= 22.18). Tests use their own lock via `ASSEMBLY_STATE`. Merge PRs without asking him; only the agreed cases (rules: git.md) need his OK.
+  `src/captions.ts` under Node (type stripping, Node >= 22.18). Engine render: `engines/remotion/render.mjs`
+  (WAV, then PNG frames piped into ffmpeg, x264 on 4 threads, bitexact), not `remotion
+  render`, whose raw-frame path differs by a few pixels per run (architecture part 10). Tests use their own lock via `ASSEMBLY_STATE`. Merge PRs without asking him; only the agreed cases (rules: git.md) need his OK.
