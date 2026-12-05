@@ -1,0 +1,216 @@
+"""The `assets/v1` loader (ADR 002): validate a project's assets YAML and resolve its files.
+
+Every problem names the asset it belongs to, e.g. ``hero 'ann': no licence``. All problems
+of a file are collected and raised together, so one run shows everything to fix. Nothing is
+rendered and nothing is written.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import yaml
+from jsonschema import Draft202012Validator, ValidationError
+
+SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
+CONTRACT = re.compile(r"^assets/v(\d+)(?:\.\d+)?$")
+
+# List key in the YAML -> how one of its assets is named in a problem.
+KINDS = {
+    "heroes": "hero",
+    "scenes": "scene",
+    "stills": "still",
+    "clips": "clip",
+    "voice": "voice line",
+    "sounds": "sound",
+}
+# Fields holding a file path, per kind (scene layers are handled on their own).
+FILE_FIELDS = {
+    "heroes": ("svg",),
+    "scenes": ("image",),
+    "stills": ("image",),
+    "clips": ("video",),
+    "voice": ("audio",),
+    "sounds": ("audio",),
+}
+HERO_PARTS = (
+    "legs",
+    "arm-back",
+    "body",
+    "head",
+    "eyes-open",
+    "eyes-closed",
+    "mouth-closed",
+    "mouth-open",
+    "mouth-wide",
+    "arm-front",
+)
+SVG_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
+
+
+class AssetsError(Exception):
+    """The assets YAML is refused; ``problems`` holds one line per problem."""
+
+    def __init__(self, source: Path, problems: list[str]) -> None:
+        self.source = source
+        self.problems = problems
+        super().__init__(f"{source}: " + "; ".join(problems))
+
+
+@dataclass(frozen=True)
+class Assets:
+    """A validated assets file. ``doc`` is the YAML as read; paths in it stay relative."""
+
+    source: Path
+    root: Path
+    doc: dict[str, Any]
+
+    def items(self, kind: str) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = self.doc.get(kind, [])
+        return items
+
+    def by_id(self, kind: str) -> dict[str, dict[str, Any]]:
+        return {item["id"]: item for item in self.items(kind)}
+
+    def resolve(self, rel: str) -> Path:
+        """Absolute path of a file named in the YAML (already checked by the loader)."""
+        return (self.source.parent / rel).resolve()
+
+
+@cache
+def validator() -> Draft202012Validator:
+    schema = json.loads((SCHEMA_DIR / "assets.v1.json").read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema)
+
+
+def load(source: Path, *, root: Path | None = None, check_files: bool = True) -> Assets:
+    """Read and check an assets YAML.
+
+    ``root`` is the project folder no path may leave (default: the YAML's folder).
+    With ``check_files`` every named file must exist and hero SVGs must carry the part ids.
+    Raises AssetsError naming each refused asset.
+    """
+    source = Path(source).resolve()
+    root = (Path(root) if root else source.parent).resolve()
+    try:
+        doc = yaml.safe_load(source.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as err:
+        raise AssetsError(source, [f"cannot read: {err}"]) from err
+    if not isinstance(doc, dict):
+        raise AssetsError(source, ["not a mapping"])
+    contract = CONTRACT.match(str(doc.get("contract", "")))
+    if not contract or contract.group(1) != "1":
+        raise AssetsError(source, [f"unknown contract {doc.get('contract')!r}, expected assets/v1"])
+
+    problems = [schema_problem(doc, err) for err in schema_errors(doc)]
+    if not problems:
+        problems = list(rule_problems(doc, source, root, check_files))
+    if problems:
+        raise AssetsError(source, problems)
+    return Assets(source=source, root=root, doc=doc)
+
+
+def schema_errors(doc: dict[str, Any]) -> list[ValidationError]:
+    """Schema errors in document order. When the shared rights part of an asset fails, its
+    fields also show up as "unevaluated"; that echo is dropped, the real error stays."""
+    errors = sorted(validator().iter_errors(doc), key=lambda e: list(map(str, e.absolute_path)))
+    real = {tuple(e.absolute_path) for e in errors if e.validator != "unevaluatedProperties"}
+    return [
+        e
+        for e in errors
+        if e.validator != "unevaluatedProperties" or tuple(e.absolute_path) not in real
+    ]
+
+
+def label(doc: dict[str, Any], kind: str, index: int) -> str:
+    item = doc[kind][index]
+    name = item.get("id") if isinstance(item, dict) else None
+    return f"{KINDS[kind]} {name!r}" if name else f"{KINDS[kind]} #{index + 1}"
+
+
+def schema_problem(doc: dict[str, Any], err: ValidationError) -> str:
+    path = list(err.absolute_path)
+    if len(path) >= 2 and path[0] in KINDS and isinstance(path[1], int):
+        where, rest = label(doc, str(path[0]), path[1]), path[2:]
+    elif len(path) >= 2 and path[0] == "profiles":
+        where, rest = f"profile {path[1]!r}", path[2:]
+    else:
+        where, rest = "assets", path
+    if err.validator == "required" and not rest:
+        missing = re.match(r"'([^']+)'", err.message)
+        if missing and missing.group(1) == "licence":
+            return f"{where}: no licence"
+    field = ".".join(map(str, rest))
+    return f"{where}: {field + ': ' if field else ''}{err.message}"
+
+
+def rule_problems(
+    doc: dict[str, Any], source: Path, root: Path, check_files: bool
+) -> Iterator[str]:
+    """Checks JSON Schema cannot express: rights, unique ids, paths, words, aspect."""
+    for name, profile in doc["profiles"].items():
+        aw, ah = map(int, profile["aspect"].split(":"))
+        if profile["width"] * ah != profile["height"] * aw:
+            yield (
+                f"profile {name!r}: {profile['width']}x{profile['height']} "
+                f"is not {profile['aspect']}"
+            )
+    for kind in KINDS:
+        seen: set[str] = set()
+        for index, item in enumerate(doc.get(kind, [])):
+            where = label(doc, kind, index)
+            if item["id"] in seen:
+                yield f"{where}: duplicate id"
+            seen.add(item["id"])
+            if not item["commercial"]:
+                yield f"{where}: licence {item['licence']!r} forbids commercial use"
+            paths = [item[field] for field in FILE_FIELDS[kind]]
+            paths += [layer["image"] for layer in item.get("layers", [])]
+            for rel in paths:
+                yield from path_problems(where, rel, source, root, check_files)
+            if kind == "heroes" and check_files:
+                yield from hero_part_problems(where, item["svg"], source, root)
+            if kind == "voice" and "words" in item:
+                yield from word_problems(where, item["text"], item["words"])
+
+
+def path_problems(
+    where: str, rel: str, source: Path, root: Path, check_files: bool
+) -> Iterator[str]:
+    if PurePosixPath(rel).is_absolute() or re.match(r"^[A-Za-z]:", rel) or "\\" in rel:
+        yield f"{where}: path {rel!r} must be relative to the YAML, with / separators"
+        return
+    full = (source.parent / rel).resolve()
+    if not full.is_relative_to(root):
+        yield f"{where}: path {rel!r} leaves the project folder"
+    elif check_files and not full.is_file():
+        yield f"{where}: file {rel!r} not found"
+
+
+def hero_part_problems(where: str, rel: str, source: Path, root: Path) -> Iterator[str]:
+    full = (source.parent / rel).resolve()
+    if not full.is_relative_to(root) or not full.is_file():
+        return  # already reported by path_problems
+    ids = set(SVG_ID.findall(full.read_text(encoding="utf-8", errors="replace")))
+    missing = [part for part in HERO_PARTS if part not in ids]
+    if missing:
+        yield f"{where}: SVG {rel!r} lacks part ids {', '.join(missing)}"
+
+
+def word_problems(where: str, text: str, words: list[dict[str, Any]]) -> Iterator[str]:
+    joined = " ".join(word["text"] for word in words)
+    if joined != " ".join(text.split()):
+        yield f"{where}: word timings do not spell the text verbatim"
+    previous = 0.0
+    for word in words:
+        if word["end_s"] < word["start_s"] or word["start_s"] < previous:
+            yield f"{where}: word {word['text']!r} at {word['start_s']}s is out of order"
+            return
+        previous = word["start_s"]

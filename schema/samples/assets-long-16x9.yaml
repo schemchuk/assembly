@@ -1,0 +1,58 @@
+# assets/v1 sample: a 16:9 long narrated video (5-50 min) built from stills and clips, with
+# one narration track whose word timings drive word-by-word captions and the cuts.
+contract: assets/v1
+project: sample-long
+profiles:
+  long:
+    aspect: "16:9"
+    width: 1920
+    height: 1080
+    fps: 25
+  long-draft:
+    aspect: "16:9"
+    width: 1280
+    height: 720
+    fps: 25
+stills:
+  - id: forest-dawn
+    image: stills/forest-dawn.jpg
+    source: photo by the project
+    licence: own
+    commercial: true
+    ai_generated: false
+  - id: map-river
+    image: stills/map-river.png
+    source: generated for the project
+    licence: own
+    commercial: true
+    ai_generated: true
+clips:
+  - id: stream-close
+    video: clips/stream-close.mp4
+    source: stock library
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+voice:
+  - id: N1
+    text: The river wakes before the birds do.
+    audio: voice/narration-01.wav
+    words:
+      - { text: The, start_s: 0.0, end_s: 0.12 }
+      - { text: river, start_s: 0.12, end_s: 0.48 }
+      - { text: wakes, start_s: 0.48, end_s: 0.85 }
+      - { text: before, start_s: 0.85, end_s: 1.2 }
+      - { text: the, start_s: 1.2, end_s: 1.3 }
+      - { text: birds, start_s: 1.3, end_s: 1.7 }
+      - { text: do., start_s: 1.7, end_s: 2.1 }
+    source: synthetic narrator voice
+    licence: own
+    commercial: true
+    ai_generated: true
+sounds:
+  - id: water
+    audio: sounds/water-loop.ogg
+    source: recorded by the project
+    licence: own
+    commercial: true
+    ai_generated: false
