@@ -20,6 +20,7 @@ Handoff for the next session (updated 2026-12-05, after T10).
   record) PR #10.
 - **Repo:** public, `schemchuk/assembly` (producer's rule: craft only, no assets, renders or
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
+- **Consumer guide:** `docs/consumers.md` (what a project does to switch; one task per part).
 - **Next step:** T11 (Hivewood reel 002, acceptance, spec AC 1), branch
   `feat/T11-reel-002`. Blocked on Hivewood: its side of the switch (ADR 010: export scenes
   as images, write `assets.yaml`, call assembly with its own renderer as fallback) has no

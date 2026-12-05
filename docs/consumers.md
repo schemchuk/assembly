@@ -1,0 +1,73 @@
+# Switching a project to assembly
+
+What a consumer project does to render its reels through assembly (ADR 010 for the
+first one). Each part below is meant to become one task in the consumer's own
+`docs/03-tasks.md`, done in its own window; assembly never writes to a consumer's repo.
+The project keeps its own renderer as fallback until a reel ships through assembly without
+failures.
+
+## 1. Install assembly on the machine
+
+```sh
+git clone https://github.com/schemchuk/assembly ~/.local/share/assembly
+uv run --project ~/.local/share/assembly assembly setup   # engine, once per clone
+```
+
+Updates are `git pull` in that clone (ADR 008). The director's clone is read from
+`~/.local/share/director` or `ASSEMBLY_DIRECTOR`. Pin the contract majors you speak:
+`assets/v1`, `render/v1`.
+
+**Accept:** `assembly capabilities --json` prints the adapter, its sizes, angles, moves,
+transitions and poses.
+
+## 2. Scenes as image files
+
+A scene is an image (`.svg` or `.png`) at the reel's size, with optional layers for
+parallax. A project that draws its scenes in code exports each one once as a still.
+
+**Accept:** one image per scene id, under the project folder, with its rights.
+
+## 3. Heroes as SVG with fixed part ids
+
+One SVG per hero with the groups `legs`, `arm-back`, `body`, `head` (holding
+`eyes-open`, `eyes-closed`, `mouth-closed`, `mouth-open`, `mouth-wide`) and `arm-front`.
+Its rig in the YAML: `viewbox` [w, h], `neck`, `front` and `back` shoulder points,
+optional `blink` (frame offset) and `holds` (the back hand holds a prop). `poses`: the
+ones it may take, from what the adapter draws (`idle`, `talking`, `point`, `shrug`,
+`laugh` in remotion-2d).
+
+**Accept:** `assembly check` names no hero problem.
+
+## 4. `assets.yaml` per reel
+
+Written by the project's own code from its cast, scenes and voiced lines
+(`schema/assets.v1.json`, samples in `samples/assets.yaml` and `schema/samples/`):
+
+- `contract: assets/v1.2`, `project: <id>`, `profiles` (e.g. `9:16`, 1080 x 1920, 30 fps,
+  `captions: line | words | none`).
+- `heroes`, `scenes`, `sounds` (id = the plan's sound text in lower case, `-` between
+  words: "plate scrape" -> `plate-scrape`).
+- `voice`: one entry per script line id, `who`, `text` (captions show it as written),
+  `audio` (WAV, 16-bit PCM), optional `words` timings (for word captions) and `pose`
+  (the gesture while the line plays: a plan names no pose).
+- Every asset: `source`, `licence`, `commercial: true`, `ai_generated`. Paths relative to
+  the YAML, inside the project folder.
+
+**Accept:** `assembly check <plan> <assets.yaml>` exits 0 on a real reel.
+
+## 5. Render through assembly, own renderer as fallback
+
+```sh
+uv run --project ~/.local/share/assembly assembly render <plan.json> <assets.yaml> \
+  -o out/<reel>/video.mp4 --wait 600 --json
+```
+
+The plan comes from the director (`director direct`, with `--avoid` for what the adapter
+lacks, e.g. `angle:overhead,pov` and `move:crane,orbit` for remotion-2d). Exit 0: the video
+and `video.mp4.render.json` (`render/v1`) are in place. Exit non-zero: no video, the record
+names the stage, the shot and the reason, `release_blocked: true`; the project then renders
+with its own renderer and reports the failure, so the daily release goes on. Only one
+render runs on a machine at a time (`--wait` seconds, else refused at once).
+
+**Accept:** one reel rendered through assembly and released; its record validates
+(`assembly record out/<reel>/video.mp4 --json`).
