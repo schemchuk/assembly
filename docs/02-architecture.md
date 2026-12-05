@@ -92,6 +92,15 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    (parallax); `whip_pan` holds, whips in from the side with more stage, blurs by its speed,
    and lands on the subject. The scale never drops below what keeps the whole path, turned,
    on the stage, so no frame shows past the scene's edge.
+   Heads (issue #11, 2026-12-05): no head is cut by the frame edge. The head is the box from
+   the top of the hero's box down to the neck, `rig.head_width` wide (assets/v1.3; default
+   0.7 of its height) around the neck. The subject keeps 3 % of the frame height above its
+   box on every frame and the camera steps back until its head stays whole all along the
+   shot (a push-in on `close` ends on the whole head), bar `extreme_close` and `insert`,
+   which crop it by design. Another hero whose head would not be whole on some frame the
+   shot rests on (a whip: once it lands) is left out of the shot, never cut; the
+   over-the-shoulder hero stays, the edge is its point. `scripts/heads.mjs` runs the same
+   code under Node for the tests.
 7. **Lip sync from audio** (ADR 006): assembly computes mouth levels per frame from each
    line's audio loudness (Hivewood's proven method, made generic), so no project has to.
 8. **Render record** (ADR 003): `<video>.render.json` (`render/v1`), written at the end of
@@ -143,8 +152,12 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     gives at most half its length to one side, so nothing moves in time and the voice keeps
     its frames. `end` closes the reel on its last frame and `check` refuses it before the
     last shot; the last shot with `fade` fades to black, with anything else it just ends.
-    Captions are each line's text as written, over the line's frames, in the lower part of
-    the frame (Noto Sans Bold from npm, Latin and Cyrillic); the profile's `captions`
+    Captions are each line's text as written, over the line's frames, inside the frame's
+    safe area: the upper band by default, clear of faces and of a phone's controls, or just
+    above the controls, by the profile's `captions_at: top | bottom` (assets/v1.3, issue
+    #11; at 1080 x 1920 the safe area is top 260 px, sides 90 px, bottom 560 px; a wide
+    frame keeps a tenth on every side) (Noto Sans Bold from npm, Latin and Cyrillic); the
+    profile's `captions`
     (assets/v1.2) picks `line` (default), `words` (all words shown, the one being said
     lit, from the line's word timings) or `none`. The test runs the engine's own
     `captions.ts` under Node over every frame and compares with the asset text character

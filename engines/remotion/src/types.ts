@@ -59,6 +59,7 @@ export type Rig = {
   back: Point;
   blink?: number;
   holds?: boolean;
+  head_width?: number; // viewBox units, centred on the neck
 };
 
 export type HeroAsset = { svg: string; rig: Rig; poses: string[] };
@@ -74,5 +75,6 @@ export type Timeline = {
   heroes: Record<string, HeroAsset>;
   shots: Shot[];
   captions: Caption[];
+  captions_at: "top" | "bottom";
   audio: Cue[];
 };
