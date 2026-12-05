@@ -1,0 +1,20 @@
+# Ids of known consumers' heroes, worlds and casts (spec AC 6). Ids only, one per line,
+# matched as whole words, case ignored. This file is the only place they may appear.
+# Generic words a consumer also uses as an id (hut, well, river) are left out on purpose.
+
+# Hivewood: heroes and village
+opanas
+stepan
+odarka
+hryts
+chort
+hnidko
+plitkivtsi
+Плітківці
+
+# Beekeeper factory: cast
+pylyp
+bzynka
+medunko
+siryi
+koliuchka
