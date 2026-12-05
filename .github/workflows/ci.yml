@@ -32,9 +32,17 @@ jobs:
       - run: uv run --no-sync assembly setup
       - run: npx --no-install tsc
         working-directory: engines/remotion
-      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync pytest -q --basetemp=${{ runner.temp }}/pytest
         env:
           ASSEMBLY_DIRECTOR: .director
+      # A golden frame that does not match: keep what CI rendered, to compare by eye.
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: rendered-frames
+          path: ${{ runner.temp }}/pytest/golden*/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: uv run --no-sync assembly --version
 
   # Public repo: no secret may land in git history.
