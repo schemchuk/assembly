@@ -30,7 +30,9 @@ decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](doc
 
 ## Status
 
-Under construction: package, CLI and repo hygiene (T01). Next: the `assets/v1` contract (T02).
+Under construction: package, CLI and repo hygiene (T01); the `assets/v1` contract
+([schema/assets.v1.json](schema/assets.v1.json), samples in [schema/samples/](schema/samples/))
+and its loader `assembly.assets.load` (T02). Next: the `render/v1` record (T03).
 
 ## Develop
 

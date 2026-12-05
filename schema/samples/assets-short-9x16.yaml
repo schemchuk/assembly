@@ -1,0 +1,82 @@
+# assets/v1 sample: a 9:16 short with two rigged heroes, a layered scene, lines and a sound.
+# Generic names; the files themselves are not in this repo (paths are only validated here).
+contract: assets/v1
+project: sample-short
+profiles:
+  short:
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+heroes:
+  - id: ann
+    svg: heroes/ann.svg
+    rig:
+      viewbox: [300, 400]
+      neck: [150, 160]
+      front: [180, 182]
+      back: [120, 182]
+      blink: 0
+    poses: [idle, talking, point, shrug, laugh]
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: bo
+    svg: heroes/bo.svg
+    rig:
+      viewbox: [300, 400]
+      neck: [150, 176]
+      front: [202, 204]
+      back: [98, 204]
+      blink: 37
+      holds: true
+    poses: [idle, talking, shrug]
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+scenes:
+  - id: yard
+    image: scenes/yard.svg
+    layers:
+      - image: scenes/yard-sky.png
+        depth: 1
+      - image: scenes/yard-fence.png
+        depth: 0.3
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: true
+voice:
+  - id: L1
+    who: ann
+    text: Did you hear that?
+    audio: voice/L1.wav
+    words:
+      - { text: Did, start_s: 0.0, end_s: 0.18 }
+      - { text: you, start_s: 0.18, end_s: 0.3 }
+      - { text: hear, start_s: 0.3, end_s: 0.55 }
+      - { text: "that?", start_s: 0.55, end_s: 0.9 }
+    source: recorded for the sample
+    licence: own
+    commercial: true
+    ai_generated: false
+  - id: L2
+    who: bo
+    text: Only the wind.
+    audio: voice/L2.wav
+    mouth:
+      fps: 30
+      levels: "0011221100112211000"
+    source: synthetic voice made for the sample
+    licence: own
+    commercial: true
+    ai_generated: true
+sounds:
+  - id: gate-creak
+    audio: sounds/gate-creak.ogg
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

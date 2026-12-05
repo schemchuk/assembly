@@ -10,7 +10,10 @@ readme = "README.md"
 license = "MIT"
 authors = [{ name = "Volodymyr Shemchuk" }]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "jsonschema>=4.23",
+    "pyyaml>=6",
+]
 
 [project.scripts]
 assembly = "assembly.cli:main"
@@ -20,6 +23,8 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",
+    "types-jsonschema>=4.26.0.20261006",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.hatch.build.targets.wheel]
