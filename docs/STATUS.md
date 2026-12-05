@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05).
+Handoff for the next session (updated 2026-12-05, after T09).
 
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11).
 - **Done:** T01 (scaffold, CLI, hygiene, CI) PR #1; T02 (`assets/v1` schema, loader
@@ -11,16 +11,20 @@ Handoff for the next session (updated 2026-12-05).
   T06 (`engines/remotion/`, `assembly setup`, `assembly render` with lock, stage timeouts,
   tree kill, record on every run; scene + plain cuts) PR #6;
   T07 (Hero component: rig, blink, lip sync, line `pose` in assets/v1.1, placement by
-  `frame.where`; golden frames from `samples/`, `assembly.golden`) PR #7.
+  `frame.where`; golden frames from `samples/`, `assembly.golden`) PR #7;
+  T08 (2D camera: sizes, angles, moves) PR #8;
+  T09 (every transition, captions verbatim line or word by word via profile `captions` in
+  assets/v1.2, voice and sounds on an audio track as long as the video) PR #9.
 - **Repo:** public, `schemchuk/assembly` (producer's rule: craft only, no assets, renders or
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
-- **Next step:** T09 (transitions, captions, sound), branch `feat/T09-transitions-captions`.
-  Every `shotplan/v1` transition; captions from line text verbatim (line or word by word);
-  voice and sounds on the audio track. Accept: golden frames mid-transition, caption text
-  equals asset text character for character, audio length equals video length.
-  New golden frames: a third sample plan or shots added to `samples/camera.json`'s pattern
-  (`assembly.golden`: `FRAMES`, `camera_frames`, `all_frames`), then
-  `uv run python -m assembly.golden --update` (it rewrites all of `tests/golden/`).
+- **Next step:** T10 (end to end and the full record), branch `feat/T10-end-to-end`.
+  `assembly render` ties T04-T09: check, timing, render, hashes, record on success and on
+  every failure stage. Accept: spec AC 2 (same frames and same record bar time and machine),
+  AC 3, AC 5, AC 7 on the sample plan; a failure in each stage leaves a valid record with
+  `release_blocked: true`. Golden frames: `assembly.golden` (`FRAMES`, `camera_frames`,
+  `transition_frames`, `all_frames`), `uv run python -m assembly.golden --update` rewrites
+  all of `tests/golden/`; a failed golden test in CI uploads what it rendered
+  (artifact `rendered-frames`).
   Run `uv run assembly setup` once per clone. The director's clone:
   `~/.local/share/director`, or `ASSEMBLY_DIRECTOR` (CI checks it out into `.director`).
 - **Notes:** `schema/samples/` validate with `check_files=False`; real generic
@@ -34,4 +38,8 @@ Handoff for the next session (updated 2026-12-05).
   line's gesture into its voice line `pose` (Hivewood's line actions, for T11). Camera: the
   subject is the first speaker in frame, else the first hero listed; a plan names no move
   direction, so `pan`/`truck` go left to right, `tilt` up, `whip_pan` comes from the side
-  with more stage. Tests use their own lock via `ASSEMBLY_STATE`. Merge PRs without asking him; only the agreed cases (rules: git.md) need his OK.
+  with more stage. Transitions: `end` only on the last shot (check);
+  joins never move frames (architecture part 13). Captions: Noto Sans Bold from npm
+  (OFL, NOTICE); the caption layer has `will-change: transform` so Chrome draws grey, not
+  LCD, anti-aliasing (CI drew colour fringes otherwise); `scripts/captions.mjs` runs
+  `src/captions.ts` under Node (type stripping, Node >= 22.18). Tests use their own lock via `ASSEMBLY_STATE`. Merge PRs without asking him; only the agreed cases (rules: git.md) need his OK.
