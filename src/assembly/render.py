@@ -1,0 +1,305 @@
+"""`assembly render`: plan + assets -> video + its render record (ADR 003, 007).
+
+Stages, each bounded by a timeout: validate (plan and assets), check (plan x assets x
+adapter), timing (voice drives the cuts), then under the machine's render lock: stage (the
+symlink dir), render (the engine) and hash (output and record). Whatever happens, the run
+ends with a record next to the output; a failure names its stage, the shot when there is
+one, and blocks the release.
+
+Assembly writes only the output video and its record (spec AC 7). The video appears in one
+step when it is whole; a failed run leaves no new video.
+
+T06 draws the scene and plain cuts; the full record checks of every stage come with T10.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import signal
+import socket
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from types import FrameType
+from typing import Any
+
+import yaml
+
+from assembly import __version__, engine, lock, timing
+from assembly import assets as assets_mod
+from assembly import plan as plan_mod
+from assembly import record as record_mod
+from assembly.capabilities import DEFAULT, Capabilities
+from assembly.check import check
+
+# Seconds per in-process stage (architecture part 9); the render scales with length.
+STAGE_TIMEOUTS = {"validate": 60.0, "check": 60.0, "timing": 120.0, "stage": 60.0, "hash": 300.0}
+RENDER_S_PER_VIDEO_S = 3.0  # 3 min per minute of video ...
+RENDER_MIN_S = 300.0  # ... and at least 5 min
+SHOT = re.compile(r"^shot '([^']+)': ")
+REASON_MAX = 2000  # render/v1 failures[].reason
+ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")  # render/v1 id
+
+
+def render_timeout(seconds: float) -> float:
+    return max(RENDER_MIN_S, RENDER_S_PER_VIDEO_S * seconds)
+
+
+class StageTimeout(Exception):
+    pass
+
+
+class Failed(Exception):
+    """A stage failed; ``reasons`` holds one problem per line, maybe naming a shot."""
+
+    def __init__(self, stage: str, reasons: list[str]) -> None:
+        self.stage = stage
+        self.reasons = reasons
+        super().__init__(f"{stage}: " + "; ".join(reasons))
+
+
+@contextmanager
+def bounded(stage: str, seconds: float) -> Iterator[None]:
+    """Fail the stage when the block runs past ``seconds`` (SIGALRM, main thread only)."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def expire(signum: int, frame: FrameType | None) -> None:
+        raise StageTimeout()
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    except StageTimeout:
+        raise Failed(stage, [f"ran past its {seconds:g} s timeout"]) from None
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def failure(stage: str, reason: str) -> dict[str, Any]:
+    found = SHOT.match(reason)
+    text = reason[found.end() :] if found else reason
+    if len(text) > REASON_MAX:  # keep the end: an engine's last lines say what broke
+        text = "..." + text[-(REASON_MAX - 3) :]
+    return {
+        "stage": stage,
+        "shot_id": found.group(1) if found else None,
+        "reason": text,
+        "retries": 0,  # a deterministic render is not retried (v1)
+    }
+
+
+@dataclass
+class Run:
+    """What one run has learned so far; the record is built from it at the end."""
+
+    plan_path: Path
+    assets_path: Path
+    out: Path
+    started: datetime = field(default_factory=lambda: datetime.now(UTC))
+    clock: float = field(default_factory=time.monotonic)
+    render_id: str = field(default_factory=record_mod.new_render_id)
+    plan_ref: dict[str, Any] = field(default_factory=lambda: {"id": None, "hash": None})
+    contracts: dict[str, str] = field(default_factory=lambda: {"render": record_mod.CONTRACT})
+    project: str = "unknown"
+    plan_doc: dict[str, Any] | None = None
+    assets: list[dict[str, Any]] = field(default_factory=list)
+    engine: dict[str, Any] = field(
+        default_factory=lambda: {"name": engine.NAME, "version": "unknown", "hash": None}
+    )
+    timeline: dict[str, Any] | None = None
+    output_hash: str | None = None
+    failures: list[dict[str, Any]] = field(default_factory=list)
+
+    def read_inputs(self) -> None:
+        """What can be known of the inputs even if they are invalid, for the record."""
+        try:
+            self.plan_ref, contract = record_mod.plan_ref(self.plan_path)
+            if contract and plan_mod.CONTRACT.match(contract):
+                self.contracts["shotplan"] = contract
+        except (OSError, yaml.YAMLError, record_mod.RecordError):
+            pass
+        try:
+            doc = yaml.safe_load(self.assets_path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            return
+        if isinstance(doc, dict):
+            if isinstance(doc.get("contract"), str) and assets_mod.CONTRACT.match(doc["contract"]):
+                self.contracts["assets"] = doc["contract"]
+            project = doc.get("project")
+            if isinstance(project, str) and ID.match(project):
+                self.project = project
+
+    def output(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "file": self.out.name,
+            "hash": self.output_hash,
+            "duration_s": None,
+            "aspect": None,
+            "width": None,
+            "height": None,
+            "fps": None,
+        }
+        if self.timeline:
+            out.update({key: self.timeline[key] for key in ("aspect", "width", "height", "fps")})
+            out["duration_s"] = self.timeline["seconds"]
+        elif self.plan_doc:
+            out["duration_s"] = self.plan_doc.get("length_s")
+            out["aspect"] = (self.plan_doc.get("format") or {}).get("aspect")
+        return out
+
+    def record(self) -> dict[str, Any]:
+        finished = datetime.now(UTC)
+        return {
+            "contract": record_mod.CONTRACT,
+            "render_id": self.render_id,
+            "status": "failed" if self.failures else "ok",
+            "project": self.project,
+            "plan": self.plan_ref,
+            "contracts": self.contracts,
+            "assets": self.assets,
+            "engine": self.engine,
+            "assembly_version": __version__,
+            "output": self.output(),
+            "retimed": self.timeline["retimed"] if self.timeline else [],
+            "started_at": self.started.isoformat(timespec="seconds"),
+            "finished_at": finished.isoformat(timespec="seconds"),
+            "wall_minutes": round((time.monotonic() - self.clock) / 60, 2),
+            "machine": socket.gethostname() or "unknown",
+            "cost_eur": 0,
+            "failures": self.failures,
+            "release_blocked": bool(self.failures),
+        }
+
+
+def pick_scene(found: assets_mod.Assets, name: str | None) -> dict[str, Any] | None:
+    """The scene of the render: the named one, else the first of the assets.
+
+    A v1 plan names no scene (architecture part 5), so the render chooses; T06 draws one
+    scene under every shot."""
+    scenes = found.items("scenes")
+    if name is None:
+        return scenes[0] if scenes else None
+    for scene in scenes:
+        if scene["id"] == name:
+            return scene
+    raise Failed("validate", [f"scene {name!r} not in the assets"])
+
+
+def publish(video: Path, out: Path) -> None:
+    """Put the finished video at ``out`` in one step (copy beside it, then rename)."""
+    temp = out.with_name(f".{out.name}.{os.getpid()}.tmp")
+    try:
+        shutil.copyfile(video, temp)
+        os.replace(temp, out)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def stages(
+    state: Run,
+    *,
+    profile: str | None,
+    scene: str | None,
+    wait: float,
+    director: Path | None,
+    timeout: float | None,
+    caps: Capabilities,
+) -> None:
+    with bounded("validate", STAGE_TIMEOUTS["validate"]):
+        problems: list[str] = []
+        found_plan = found_assets = None
+        try:
+            found_plan = plan_mod.load(state.plan_path, director=director)
+            state.plan_doc = found_plan.doc
+        except plan_mod.PlanError as err:
+            problems += err.problems
+        try:
+            found_assets = assets_mod.load(state.assets_path)
+        except assets_mod.AssetsError as err:
+            problems += [f"{err.source.name}: {p}" for p in err.problems]
+        if problems:
+            raise Failed("validate", problems)
+        assert found_plan is not None and found_assets is not None
+        chosen = pick_scene(found_assets, scene)
+        state.assets = record_mod.asset_entries(found_assets)
+        state.engine["version"] = engine.version()
+        state.engine["hash"] = engine.engine_hash()
+
+    with bounded("check", STAGE_TIMEOUTS["check"]):
+        problems = check(found_plan, found_assets, caps)
+        if problems:
+            raise Failed("check", problems)
+
+    with bounded("timing", STAGE_TIMEOUTS["timing"]):
+        try:
+            line = timing.build(found_plan, found_assets, profile=profile, director=director)
+        except timing.TimingError as err:
+            raise Failed("timing", err.problems) from None
+        line["scene"] = (
+            {key: chosen[key] for key in ("id", "image", "layers") if key in chosen}
+            if chosen
+            else None
+        )
+        state.timeline = line
+
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(lock.render_lock(wait))
+        except lock.Busy as err:
+            raise Failed("lock", [str(err)]) from None
+        with bounded("stage", STAGE_TIMEOUTS["stage"]):
+            try:
+                staging = stack.enter_context(engine.staged(line, found_assets))
+            except OSError as err:
+                raise Failed("stage", [str(err)]) from None
+        try:
+            video = engine.render(staging, timeout or render_timeout(line["seconds"]))
+        except engine.EngineError as err:
+            raise Failed("render", [str(err)]) from None
+        with bounded("hash", STAGE_TIMEOUTS["hash"]):
+            state.out.parent.mkdir(parents=True, exist_ok=True)
+            publish(video, state.out)
+            state.output_hash = record_mod.sha256_files([state.out])
+
+
+def run(
+    plan_path: Path,
+    assets_path: Path,
+    out: Path,
+    *,
+    profile: str | None = None,
+    scene: str | None = None,
+    wait: float = 0,
+    director: Path | None = None,
+    timeout: float | None = None,
+    caps: Capabilities = DEFAULT,
+) -> dict[str, Any]:
+    """Render once and write the record next to ``out``; returns the record."""
+    state = Run(Path(plan_path), Path(assets_path), Path(out))
+    state.read_inputs()
+    try:
+        stages(
+            state,
+            profile=profile,
+            scene=scene,
+            wait=wait,
+            director=director,
+            timeout=timeout,
+            caps=caps,
+        )
+    except Failed as err:
+        state.failures = [failure(err.stage, reason) for reason in err.reasons]
+    state.out.parent.mkdir(parents=True, exist_ok=True)
+    found = state.record()
+    record_mod.write(found, state.out)
+    return found

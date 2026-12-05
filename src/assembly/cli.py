@@ -1,5 +1,5 @@
 """The `assembly` command line. Subcommands arrive with their tasks: `record` (T03), `check`
-and `capabilities` (T04); render and setup later."""
+and `capabilities` (T04), `render` and `setup` (T06)."""
 
 import argparse
 import json
@@ -7,8 +7,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from assembly import __version__, assets, plan
+from assembly import __version__, assets, engine, plan
 from assembly import record as render_record
+from assembly import render as render_mod
 from assembly.capabilities import ADAPTERS, DEFAULT
 from assembly.check import check
 
@@ -34,6 +35,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     chk.add_argument("--no-files", action="store_true", help="do not require the asset files")
     adapter_arg(chk)
+
+    ren = commands.add_parser("render", help="render a plan and assets into a video and record")
+    ren.add_argument("plan", type=Path, help="the shot plan (shotplan/v1 JSON)")
+    ren.add_argument("assets", type=Path, help="the project's assets YAML (assets/v1)")
+    ren.add_argument("-o", "--out", type=Path, required=True, help="the video to write (.mp4)")
+    ren.add_argument("--profile", help="the assets profile (default: first of the plan's aspect)")
+    ren.add_argument("--scene", help="the scene to draw (default: the first in the assets)")
+    ren.add_argument(
+        "--wait",
+        type=float,
+        default=0,
+        metavar="SECONDS",
+        help="wait this long for another render to finish (default 0: refuse at once)",
+    )
+    ren.add_argument(
+        "--timeout",
+        type=float,
+        metavar="SECONDS",
+        help="engine render timeout (default: 3 min per minute of video, at least 5 min)",
+    )
+    ren.add_argument(
+        "--director",
+        type=Path,
+        help=f"the director's clone (default: ${plan.DIRECTOR_ENV} or {plan.DEFAULT_DIRECTOR})",
+    )
+    ren.add_argument("--json", action="store_true", help="print the record as JSON")
+
+    commands.add_parser("setup", help="install the engine (npm ci) and its headless browser")
 
     cap = commands.add_parser("capabilities", help="print what the adapter renders")
     cap.add_argument("--json", action="store_true", help="print as JSON")
@@ -82,6 +111,34 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_render(args: argparse.Namespace) -> int:
+    found = render_mod.run(
+        args.plan,
+        args.assets,
+        args.out,
+        profile=args.profile,
+        scene=args.scene,
+        wait=args.wait,
+        director=args.director,
+        timeout=args.timeout,
+    )
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+    else:
+        print(render_record.describe(found))
+    return 0 if found["status"] == "ok" else 1
+
+
+def cmd_setup() -> int:
+    try:
+        engine.setup()
+    except engine.EngineError as err:
+        print(f"assembly setup: {err}", file=sys.stderr)
+        return 1
+    print(f"ok: engine {engine.NAME} (remotion {engine.version()}) in {engine.ENGINE_DIR}")
+    return 0
+
+
 def cmd_capabilities(adapter: str, as_json: bool) -> int:
     caps = ADAPTERS[adapter]
     if as_json:
@@ -100,6 +157,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_record(args.video, args.json)
     if args.command == "check":
         return cmd_check(args)
+    if args.command == "render":
+        return cmd_render(args)
+    if args.command == "setup":
+        return cmd_setup()
     if args.command == "capabilities":
         return cmd_capabilities(args.adapter, args.json)
     return 0
