@@ -1,0 +1,57 @@
+"""`assembly check`: plan x assets x adapter capabilities, before any frame is drawn.
+
+Every problem names the shot id and the field, e.g. ``shot 's3': move: 'orbit' is not
+rendered by remotion-2d``. All problems are collected, so one run shows everything to fix.
+
+Matching rules:
+- ``frame[].who`` is a hero id, except where the hero is ``off_screen`` (heard, not drawn).
+- ``line_ids[]`` are voice line ids.
+- ``sound`` is the director's short description of what is heard; the project names the
+  sound by it: lower case, every run of other characters a ``-`` ("plate scrape" ->
+  ``plate-scrape``).
+- ``format.aspect`` needs a profile of that aspect in the assets.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+
+from assembly.assets import Assets
+from assembly.capabilities import FIELDS, Capabilities
+from assembly.plan import Plan
+
+
+def sound_id(text: str) -> str:
+    """The sound id a plan's ``sound`` text asks for."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def check(plan: Plan, assets: Assets, capabilities: Capabilities) -> list[str]:
+    """Every reason the plan cannot be rendered with these assets and this adapter."""
+    return list(_problems(plan, assets, capabilities))
+
+
+def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
+    aspect = plan.doc["format"]["aspect"]
+    if not any(p["aspect"] == aspect for p in assets.doc["profiles"].values()):
+        yield f"plan: format.aspect: no profile of aspect {aspect} in the assets"
+    heroes = assets.by_id("heroes")
+    lines = assets.by_id("voice")
+    sounds = assets.by_id("sounds")
+    for shot in plan.shots:
+        where = f"shot {shot['id']!r}"
+        for field in FIELDS:
+            value = shot.get(field)
+            if value is not None and not caps.supports(field, value):
+                yield f"{where}: {field}: {value!r} is not rendered by {caps.adapter}"
+        for index, member in enumerate(shot["frame"]):
+            if member["where"] != "off_screen" and member["who"] not in heroes:
+                yield f"{where}: frame[{index}].who: hero {member['who']!r} not in the assets"
+        for index, line_id in enumerate(shot.get("line_ids", [])):
+            if line_id not in lines:
+                yield f"{where}: line_ids[{index}]: line {line_id!r} not in the assets"
+        if "sound" in shot:
+            wanted = sound_id(shot["sound"])
+            if wanted not in sounds:
+                yield f"{where}: sound: {shot['sound']!r} needs sound {wanted!r} in the assets"

@@ -65,6 +65,11 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    `push_in`, `pull_out`, `zoom`, `truck`, `dolly`, `handheld`, `whip_pan`; every
    transition. `overhead`, `pov`, `crane`, `orbit` fail in 2D v1. `assembly capabilities
    --json` lets the director avoid them if it chooses (its call, in its repo).
+   The check also matches the plan to the assets: every `frame[].who` not `off_screen` is
+   a hero id; every `line_ids[]` a voice line id; `sound` (the director's short text) asks
+   for the sound whose id is that text in lower case with each run of other characters a
+   `-` ("plate scrape" -> `plate-scrape`); `format.aspect` needs a profile of that aspect.
+   A v1 plan names no scene, so the scene choice is the render's (T06), not the check's.
 6. **2D camera**: a shot is the scene plus heroes placed by `frame.where`; shot size sets a
    crop and scale around the speaking hero (or the frame's center), angle shifts the
    horizon and tilts, a move interpolates the crop over the shot, `handheld` adds seeded

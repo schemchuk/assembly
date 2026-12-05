@@ -1,0 +1,67 @@
+"""What an adapter can render (ADR 005). A plan asking for anything else fails the check.
+
+The lists name `shotplan/v1` values. A value the director adds later is unsupported until an
+adapter declares it, so a new camera move never renders as something else.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+# Plan field -> the capability list that covers it.
+FIELDS = {"size": "sizes", "angle": "angles", "move": "moves", "transition": "transitions"}
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    """The plan values an adapter renders, per shot field."""
+
+    adapter: str
+    sizes: tuple[str, ...]
+    angles: tuple[str, ...]
+    moves: tuple[str, ...]
+    transitions: tuple[str, ...]
+
+    def supports(self, field: str, value: str) -> bool:
+        allowed: tuple[str, ...] = getattr(self, FIELDS[field])
+        return value in allowed
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            key: list(value) if isinstance(value, tuple) else value
+            for key, value in asdict(self).items()
+        }
+
+
+# Remotion 2D v1 (architecture part 5): no overhead, pov, crane or orbit.
+REMOTION_2D = Capabilities(
+    adapter="remotion-2d",
+    sizes=(
+        "extreme_wide",
+        "wide",
+        "full",
+        "medium",
+        "medium_close",
+        "close",
+        "extreme_close",
+        "insert",
+    ),
+    angles=("eye", "high", "low", "dutch", "over_shoulder"),
+    moves=(
+        "static",
+        "pan",
+        "tilt",
+        "push_in",
+        "pull_out",
+        "zoom",
+        "truck",
+        "dolly",
+        "handheld",
+        "whip_pan",
+    ),
+    transitions=("cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"),
+)
+
+ADAPTERS = {REMOTION_2D.adapter: REMOTION_2D}
+DEFAULT = REMOTION_2D
