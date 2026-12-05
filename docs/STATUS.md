@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05, after T10).
+Handoff for the next session (updated 2026-12-05, after issue #11).
 
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11).
 - **Done:** T01 (scaffold, CLI, hygiene, CI) PR #1; T02 (`assets/v1` schema, loader
@@ -18,6 +18,12 @@ Handoff for the next session (updated 2026-12-05, after T10).
   T10 (end to end: same plan and assets give the same video bytes and record bar
   `record.RUN_FIELDS`; every stage failure, stage timeout or unplanned error leaves a valid
   record) PR #10.
+  Issue #11 (reel 002: captions mid-frame, heads cut) PR #12: captions in the safe area,
+  upper band by default (profile `captions_at: top | bottom`, assets/v1.3); the subject
+  keeps headroom and its whole head, other heroes whose head the edge would cut are left
+  out of the shot; optional rig `head_width` (default 0.7 of the neck height). Live clone
+  pulled. Hivewood reruns `hivewood build episodes/002-20261201`; its `assets.yaml` needs
+  nothing new.
 - **Repo:** public, `schemchuk/assembly` (producer's rule: craft only, no assets, renders or
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
 - **Consumer guide:** `docs/consumers.md` (what a project does to switch; one task per part).
