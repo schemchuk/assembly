@@ -1,0 +1,35 @@
+{
+  "contract": "render/v1",
+  "render_id": "r-20261205T091000Z-d4e5f6",
+  "status": "failed",
+  "project": "sample",
+  "plan": { "id": "plan-sample-001-lively-comedy-1", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+  "contracts": { "shotplan": "shotplan/v1", "assets": "assets/v1", "render": "render/v1" },
+  "assets": [],
+  "engine": { "name": "remotion-2d", "version": "0.1.0", "hash": null },
+  "assembly_version": "0.1.0",
+  "output": {
+    "file": "sample-001.mp4",
+    "hash": null,
+    "duration_s": 12,
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "retimed": [],
+  "started_at": "2026-12-05T09:10:00+00:00",
+  "finished_at": "2026-12-05T09:10:01+00:00",
+  "wall_minutes": 0.02,
+  "machine": "render-box",
+  "cost_eur": 0,
+  "failures": [
+    {
+      "stage": "check",
+      "shot_id": "s3",
+      "reason": "camera.move 'orbit' is not rendered by remotion-2d",
+      "retries": 0
+    }
+  ],
+  "release_blocked": true
+}
