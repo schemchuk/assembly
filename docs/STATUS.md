@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05, after issue #11).
+Handoff for the next session (updated 2026-12-05, T11 accepted on reel 002).
 
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11).
 - **Done:** T01 (scaffold, CLI, hygiene, CI) PR #1; T02 (`assets/v1` schema, loader
@@ -27,15 +27,13 @@ Handoff for the next session (updated 2026-12-05, after issue #11).
 - **Repo:** public, `schemchuk/assembly` (producer's rule: craft only, no assets, renders or
   anything personal; `tests/test_hygiene.py` guards it, deny list `tests/hygiene_deny.txt`).
 - **Consumer guide:** `docs/consumers.md` (what a project does to switch; one task per part).
-- **Next step:** T11 (Hivewood reel 002, acceptance, spec AC 1), branch
-  `feat/T11-reel-002`. Waits for Hivewood's T32-T36 (the five parts of
-  `docs/consumers.md`, his "так" 2026-12-05, hivewood 2a0126d), done one window each; the
-  window that closes T36 messages this project, then T11 starts. A plan's `sound` text not
-  in the assets fails `check`: Hivewood's T35 maps each plan sound to one of its files.
-  Proposed to him, no answer yet: the director takes a project's list of sounds (a
-  director change, after reel 002). The director's side is done (plans for 002 come from
-  `hivewood beats` + `director direct --avoid angle:overhead,pov --avoid
-  move:crane,orbit`). Here: fix what reel 002 reveals, record the result.
+- **T11 (2026-12-05):** Hivewood closed T32-T36 (issue #13); reel 002 rendered through
+  assembly meets spec AC 1 (result in `docs/03-tasks.md` T11; he said «ок»). The director
+  now takes a project's sounds (`--sounds`, director#22), so plan sounds are the
+  project's own. Hivewood's daily cycle renders through assembly, own render as fallback.
+- **Next step:** see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
+  fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
+  done: next work comes from the producer (`../producer`), or from what consumers report.
   Run `uv run assembly setup` once per clone. The director's clone:
   `~/.local/share/director`, or `ASSEMBLY_DIRECTOR` (CI checks it out into `.director`).
 - **Notes:** `schema/samples/` validate with `check_files=False`; real generic

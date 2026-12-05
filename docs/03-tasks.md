@@ -108,6 +108,13 @@ exists) pass in CI before merge. Order follows the producer's needs: the Hivewoo
 - **Accept:** spec AC 1: reel 002 renders through assembly, more than one shot, planned
   moves and cuts, subtitles equal to Hivewood's text; the record validates; Hivewood's
   daily release ran on time that day.
+- **Result (2026-12-05):** reel 002 rendered by assembly `a4f0a2a` (after #11), render
+  `r-20261205T134555Z-560cdf`: 7 shots (planned `handheld`, `push_in`; `cut`, `smash_cut`,
+  `match_cut`), 17.6 s, 1080x1920; `assembly check` exit 0, `assembly record --json` exit 0,
+  record plan id and hash equal Hivewood's `shotplan.json`, no failures; captions equal the
+  episode's six lines word for word (rebuilt timeline compared). He watched it: «ок». Only
+  fix reel 002 needed here: #11. Open: the day's release (18:00 Berlin, reel 006, also
+  rendered by assembly without fallback) to be seen run on time.
 
 ## After v1 (not tasks yet)
 
