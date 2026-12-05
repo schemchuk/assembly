@@ -1,0 +1,12 @@
+assembly
+Copyright (c) 2026 Volodymyr Shemchuk. MIT License (see LICENSE).
+
+Remotion
+--------
+
+The Remotion engine adapter (engines/remotion/, from T06) depends on Remotion
+(https://github.com/remotion-dev/remotion), which is not MIT: it is free for an
+individual, a for-profit company with up to 3 employees, or a non-profit; bigger
+companies need a paid Company License (https://www.remotion.pro/license).
+Checked 2026-12-04 against its LICENSE.md. Anyone running assembly's Remotion adapter
+needs a Remotion licence that fits them; this repo grants none.
