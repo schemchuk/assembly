@@ -32,7 +32,9 @@ decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](doc
 
 Under construction: package, CLI and repo hygiene (T01); the `assets/v1` contract
 ([schema/assets.v1.json](schema/assets.v1.json), samples in [schema/samples/](schema/samples/))
-and its loader `assembly.assets.load` (T02). Next: the `render/v1` record (T03).
+and its loader `assembly.assets.load` (T02); the `render/v1` record
+([schema/render.v1.json](schema/render.v1.json)), written next to every video and printed by
+`assembly record <video> [--json]` (T03). Next: plan intake and `assembly check` (T04).
 
 ## Develop
 

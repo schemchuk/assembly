@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schemchuk/assembly/schema/render.v1.json",
+  "title": "render/v1",
+  "description": "The record of one render (ADR 003), written as <video>.render.json next to the output in the consumer's folder at the end of every run, good or failed. Postpilot and the producer read it; the plan id flows plan -> render record -> postpilot release -> stats/v1 plan_id. A new optional field is a new minor (render/v1.N) only when old readers can skip it; anything else is render/v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "render_id",
+    "status",
+    "project",
+    "plan",
+    "contracts",
+    "assets",
+    "engine",
+    "assembly_version",
+    "output",
+    "retimed",
+    "started_at",
+    "finished_at",
+    "wall_minutes",
+    "machine",
+    "cost_eur",
+    "failures",
+    "release_blocked"
+  ],
+  "properties": {
+    "contract": {
+      "description": "Contract name and major (an optional minor after a dot). Readers pick the schema by the major and refuse an unknown one.",
+      "type": "string",
+      "pattern": "^render/v1(\\.[0-9]+)?$"
+    },
+    "render_id": { "description": "Unique id of this run.", "$ref": "#/$defs/id" },
+    "status": {
+      "description": "ok: the video was written and every stage passed. failed: see failures.",
+      "enum": ["ok", "failed"]
+    },
+    "project": { "description": "The consumer project's id, from its assets.", "$ref": "#/$defs/id" },
+    "plan": {
+      "description": "The shot plan rendered. id is copied from the plan; hash is the SHA-256 of the plan file. Both are null only when the plan could not be read (a failed run).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "hash"],
+      "properties": {
+        "id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "hash": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] }
+      }
+    },
+    "contracts": {
+      "description": "Contract versions of the inputs and of this record, as the files named them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["render"],
+      "properties": {
+        "shotplan": { "type": "string", "pattern": "^shotplan/v[0-9]+(\\.[0-9]+)?$" },
+        "assets": { "type": "string", "pattern": "^assets/v[0-9]+(\\.[0-9]+)?$" },
+        "render": { "type": "string", "pattern": "^render/v1(\\.[0-9]+)?$" }
+      }
+    },
+    "assets": {
+      "description": "Every asset the render used, with its file hash and rights. third_party is true when the licence is not 'own'. Empty when the run failed before the assets were read.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/asset" }
+    },
+    "engine": {
+      "description": "The adapter that rendered. hash is the SHA-256 over the engine sources and lockfile; null before an engine exists or when the run failed before it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "hash"],
+      "properties": {
+        "name": { "$ref": "#/$defs/id" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "hash": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] }
+      }
+    },
+    "assembly_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "output": {
+      "description": "The video. file is its name, next to this record. hash is null when no video was written; the format fields are the planned ones then.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "hash", "duration_s", "aspect", "width", "height", "fps"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "maxLength": 255, "pattern": "^[^/\\\\]+$" },
+        "hash": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+        "duration_s": { "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] },
+        "aspect": {
+          "oneOf": [{ "type": "string", "pattern": "^[1-9][0-9]*:[1-9][0-9]*$" }, { "type": "null" }]
+        },
+        "width": { "oneOf": [{ "type": "integer", "minimum": 16, "maximum": 7680 }, { "type": "null" }] },
+        "height": { "oneOf": [{ "type": "integer", "minimum": 16, "maximum": 7680 }, { "type": "null" }] },
+        "fps": { "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 120 }, { "type": "null" }] }
+      }
+    },
+    "retimed": {
+      "description": "Shots whose length the voice changed (ADR 004): planned and real length.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shot_id", "planned_s", "real_s"],
+        "properties": {
+          "shot_id": { "$ref": "#/$defs/id" },
+          "planned_s": { "type": "number", "minimum": 0 },
+          "real_s": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "wall_minutes": { "description": "Wall-clock length of the run.", "type": "number", "minimum": 0 },
+    "machine": { "description": "Host name of the machine that ran it.", "type": "string", "minLength": 1, "maxLength": 255 },
+    "cost_eur": { "description": "Money spent on the run; 0 while engines are free.", "type": "number", "minimum": 0 },
+    "failures": {
+      "description": "What went wrong, one entry per failure. Empty on success.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage", "shot_id", "reason", "retries"],
+        "properties": {
+          "stage": {
+            "description": "lock: another render held the lock. validate: plan or assets refused. check: plan x assets x capabilities. timing: voice timing out of tolerance. stage: staging the files. render: the engine. hash: hashing the output.",
+            "enum": ["lock", "validate", "check", "timing", "stage", "render", "hash"]
+          },
+          "shot_id": {
+            "description": "The shot it concerns, null when it concerns none.",
+            "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+          },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "retries": { "description": "0 in v1: a deterministic render is not retried.", "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "release_blocked": { "description": "True when the video must not be published.", "type": "boolean" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "ok" } } },
+      "then": {
+        "properties": {
+          "plan": {
+            "properties": { "id": { "$ref": "#/$defs/id" }, "hash": { "$ref": "#/$defs/sha256" } }
+          },
+          "output": {
+            "properties": {
+              "hash": { "$ref": "#/$defs/sha256" },
+              "duration_s": { "type": "number" },
+              "aspect": { "type": "string" },
+              "width": { "type": "integer" },
+              "height": { "type": "integer" },
+              "fps": { "type": "integer" }
+            }
+          },
+          "failures": { "maxItems": 0 },
+          "release_blocked": { "const": false }
+        }
+      },
+      "else": {
+        "properties": {
+          "failures": { "minItems": 1 },
+          "release_blocked": { "const": true }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "hash", "source", "licence", "commercial", "ai_generated", "third_party"],
+      "properties": {
+        "kind": { "enum": ["hero", "scene", "still", "clip", "voice", "sound"] },
+        "id": { "$ref": "#/$defs/id" },
+        "hash": {
+          "description": "SHA-256 of the asset's file; for a scene with layers, over the image and its layers in order.",
+          "$ref": "#/$defs/sha256"
+        },
+        "source": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "licence": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "commercial": { "type": "boolean" },
+        "ai_generated": { "type": "boolean" },
+        "third_party": { "type": "boolean" }
+      }
+    }
+  }
+}
