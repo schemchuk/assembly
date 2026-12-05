@@ -256,3 +256,9 @@ def test_unreadable_yaml_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "assets.yaml"
     path.write_text("contract: [", encoding="utf-8")
     assert refused(path)[0].startswith("cannot read:")
+
+
+def test_zero_aspect_is_refused(tmp_path: Path) -> None:
+    doc = doc_with(profiles={"bad": {"aspect": "0:0", "width": 1080, "height": 1920, "fps": 30}})
+    (problem,) = refused(project(tmp_path, doc))
+    assert problem.startswith("profile 'bad': aspect: '0:0' does not match")
