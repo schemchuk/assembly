@@ -9,5 +9,6 @@ Generic assets made for this repo for the golden frames (ADR 009), all CC0-1.0:
   `uv run python -m assembly.golden --voice`.
 - `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.1`): six shots that show idle,
   a blink, talking, each pose and depth.
+- `camera.json` (`shotplan/v1`): one silent shot per camera size, angle and move (T08).
 
 No consumer's heroes or scenes belong here; their golden tests live in their own repos.

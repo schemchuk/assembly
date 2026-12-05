@@ -1,5 +1,6 @@
-"""Heroes and golden frames (T07, ADR 009): the sample frames match the stored PNGs, a moved
-arm does not. The renders run only when the engine is installed (`assembly setup`)."""
+"""Heroes, camera and golden frames (T07, T08, ADR 009): the sample frames match the stored
+PNGs, a moved arm does not, a frame renders the same twice. The renders run only when the
+engine is installed (`assembly setup`)."""
 
 import re
 import shutil
@@ -30,7 +31,15 @@ def test_frames_cover_idle_talking_and_each_pose() -> None:
 
 
 def test_golden_files_exist_for_every_frame() -> None:
-    assert sorted(p.stem for p in golden.GOLDEN.glob("*.png")) == sorted(golden.FRAMES)
+    assert sorted(p.stem for p in golden.GOLDEN.glob("*.png")) == sorted(golden.all_frames())
+
+
+def test_camera_frames_cover_each_size_angle_and_move() -> None:
+    frames = golden.camera_frames(golden.sample_timeline(plan_path=golden.CAMERA)[0])
+    expected = {f"size-{v}" for v in DEFAULT.sizes} | {f"angle-{v}" for v in DEFAULT.angles}
+    expected |= {f"move-{v}-{at}" for v in DEFAULT.moves for at in ("start", "mid", "end")}
+    assert set(frames) == expected
+    assert len(set(frames.values())) == len(frames)  # no two names share a frame
 
 
 def picture(path: Path, box: tuple[int, int, int, int] | None, shade: int = 0) -> Path:
@@ -59,11 +68,11 @@ def test_compare_fails_another_size(tmp_path: Path) -> None:
 
 @pytest.fixture(scope="module")
 def rendered(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
-    return golden.render_frames(tmp_path_factory.mktemp("golden"))
+    return golden.render_all(tmp_path_factory.mktemp("golden"))
 
 
 @needs_engine
-@pytest.mark.parametrize("name", sorted(golden.FRAMES))
+@pytest.mark.parametrize("name", sorted(golden.all_frames()))
 def test_frame_matches_golden(rendered: dict[str, Path], name: str) -> None:
     diff = golden.compare(rendered[name], golden.GOLDEN / f"{name}.png")
     assert diff.matches, (
@@ -88,3 +97,16 @@ def test_moved_arm_fails(tmp_path: Path) -> None:
         tmp_path / "out", {"idle": golden.FRAMES["idle"]}, samples / "assets.yaml"
     )
     assert not golden.compare(pngs["idle"], golden.GOLDEN / "idle.png").matches
+
+
+@needs_engine
+def test_same_frame_renders_identically(tmp_path: Path) -> None:
+    from PIL import Image, ImageChops
+
+    frames = golden.camera_frames(golden.sample_timeline(plan_path=golden.CAMERA)[0])
+    picks = {"handheld": "move-handheld-mid", "whip": "move-whip_pan-mid"}
+    twice = {f"{key}-{n}": frames[name] for key, name in picks.items() for n in (1, 2)}
+    pngs = golden.render_frames(tmp_path, twice, plan_path=golden.CAMERA)
+    for key in picks:
+        with Image.open(pngs[f"{key}-1"]) as a, Image.open(pngs[f"{key}-2"]) as b:
+            assert ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox() is None

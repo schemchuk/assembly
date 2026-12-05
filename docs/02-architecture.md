@@ -80,6 +80,18 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    crop and scale around the speaking hero (or the frame's center), angle shifts the
    horizon and tilts, a move interpolates the crop over the shot, `handheld` adds seeded
    noise. Pure functions of the frame, so a frame renders the same every time.
+   T08 (2026-12-05, `engines/remotion/src/camera.ts`): the subject is the shot's first
+   speaker in frame, else the first hero the plan lists. `extreme_wide` shows the whole
+   stage; `wide` fits the group; tighter sizes set the visible height in shares of the
+   subject, centred on a point of it taken from the rig (neck for the head sizes, the front
+   shoulder for `insert`). `high` / `low` shift the subject by a tenth of the view, `dutch`
+   turns 8 degrees, `over_shoulder` puts the subject at a third and the nearest other hero's
+   near half at the far edge (2D has no back view, so the other hero is seen as drawn).
+   Moves are offsets, zoom and turn along the shot; `pan` and `zoom` move the whole picture,
+   `truck`, `dolly`, `push_in`, `pull_out` move the scene half as much as the heroes
+   (parallax); `whip_pan` holds, whips in from the side with more stage, blurs by its speed,
+   and lands on the subject. The scale never drops below what keeps the whole path, turned,
+   on the stage, so no frame shows past the scene's edge.
 7. **Lip sync from audio** (ADR 006): assembly computes mouth levels per frame from each
    line's audio loudness (Hivewood's proven method, made generic), so no project has to.
 8. **Render record** (ADR 003): `<video>.render.json` (`render/v1`), written at the end of
