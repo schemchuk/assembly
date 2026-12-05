@@ -122,7 +122,24 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     PR. T07: a frame matches when at most 0.1% of its pixels differ by more than 40 of 255
     in a channel; the stills come from one bundle (`engines/remotion/stills.mjs`), and
     `python -m assembly.golden --update` rewrites them. Projects keep golden tests with their own heroes in their own repos.
-13. **Hivewood's switch** (ADR 010): the generic parts of Hivewood's renderer (rig, poses,
+13. **Transitions, captions, sound** (T09, 2026-12-05): resolved in the timeline
+    (`assembly.timing`), drawn by `engines/remotion/src/transition.ts`, `Caption.tsx`. A
+    shot's `transition` is how it passes into the next. The cuts (`cut`, `match_cut`,
+    `smash_cut`, `jump_cut`) change the picture between two frames: what makes a match, a
+    smash or a jump is in the shots the plan chose. `dissolve` (0.5 s) and `whip` (0.3 s,
+    out to the left, in from the right, blurred by speed) overlap the two shots in a window
+    centred on the cut; `fade` goes down to black over 0.3 s and up over 0.3 s. Each shot
+    gives at most half its length to one side, so nothing moves in time and the voice keeps
+    its frames. `end` closes the reel on its last frame and `check` refuses it before the
+    last shot; the last shot with `fade` fades to black, with anything else it just ends.
+    Captions are each line's text as written, over the line's frames, in the lower part of
+    the frame (Noto Sans Bold from npm, Latin and Cyrillic); the profile's `captions`
+    (assets/v1.2) picks `line` (default), `words` (all words shown, the one being said
+    lit, from the line's word timings) or `none`. The test runs the engine's own
+    `captions.ts` under Node over every frame and compares with the asset text character
+    for character. Lines play from their first frame, sounds from their shot's start, each
+    to its own end; the render always carries an audio track as long as the video.
+14. **Hivewood's switch** (ADR 010): the generic parts of Hivewood's renderer (rig, poses,
     caption, audio, lip sync) are rewritten here without its heroes or scenes. Hivewood
     then exports its scenes as images, writes `assets.yaml`, and calls assembly for reel
     002 with its own renderer as fallback; those are Hivewood tasks in Hivewood's window.

@@ -10,3 +10,10 @@ individual, a for-profit company with up to 3 employees, or a non-profit; bigger
 companies need a paid Company License (https://www.remotion.pro/license).
 Checked 2026-12-04 against its LICENSE.md. Anyone running assembly's Remotion adapter
 needs a Remotion licence that fits them; this repo grants none.
+
+Noto Sans
+---------
+
+Captions are drawn in Noto Sans Bold (@fontsource/noto-sans, installed from npm by
+`assembly setup`, not stored in this repo), under the SIL Open Font License 1.1, which
+allows commercial use and embedding in rendered video.

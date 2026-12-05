@@ -1,4 +1,5 @@
-"""Engine, lock and timeouts (T06): render, refuse a second render, kill on timeout.
+"""Engine, lock and timeouts (T06): render, refuse a second render, kill on timeout; the
+audio track as long as the video (T09).
 
 The project is made here in a temp folder: the director's sample plan, this repo's sample
 assets with a small profile, generated WAVs and plain SVGs. The real render runs only when
@@ -141,6 +142,15 @@ def test_sample_plan_renders(plan_file: Path, project: Path) -> None:
     assert (stream["width"], stream["height"]) == SIZE
     assert stream["r_frame_rate"] == f"{FPS}/1"
     assert int(stream["nb_read_frames"]) == 12 * FPS
+
+    # The audio track (voice and sounds, T09) lasts as long as the video, to a frame.
+    probe = subprocess.run(
+        [str(engine.remotion_bin()), "ffprobe", "-v", "error", "-show_entries",
+         "stream=codec_type,duration", "-of", "json", str(out)],
+        check=True, capture_output=True, text=True,
+    )  # fmt: skip
+    lengths = {s["codec_type"]: float(s["duration"]) for s in json.loads(probe.stdout)["streams"]}
+    assert abs(lengths["audio"] - lengths["video"]) <= 1 / FPS, lengths
 
     # Only the video and its record were written in the consumer's folder (spec AC 7).
     assert tree(root) - before == {"out", "out/reel.mp4", "out/reel.mp4.render.json"}

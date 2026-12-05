@@ -14,6 +14,8 @@ const SAMPLE: Timeline = {
   scene: null,
   heroes: {},
   shots: [],
+  captions: [],
+  audio: [],
 };
 
 export const RemotionRoot: React.FC = () => (

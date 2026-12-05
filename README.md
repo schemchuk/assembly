@@ -42,8 +42,10 @@ voice-driven timing and lip sync `assembly.timing.build` (T05); the Remotion eng
 machine, every stage under a timeout, a record on every run (T06); heroes on the scene: SVG
 rig, blink, lip sync, the line's pose (`talking`, `point`, `shrug`, `laugh`, `idle`), placed
 by the plan's `frame.where`, checked by golden frames (T07); the 2D camera: every size,
-angle and move of the plan, parallax, seeded handheld, whip blur (T08). Next: transitions,
-captions and sound (T09).
+angle and move of the plan, parallax, seeded handheld, whip blur (T08); every transition of
+the plan, captions from the lines' own text (whole or word by word, profile `captions`,
+assets/v1.2), voice and sounds on an audio track as long as the video (T09). Next: the full
+record of every stage (T10).
 
 ## Develop
 
@@ -58,7 +60,7 @@ Tests read the `shotplan/v1` schema from a clone of
 [schemchuk/director](https://github.com/schemchuk/director): `~/.local/share/director` by
 default, or the folder in `ASSEMBLY_DIRECTOR`.
 
-Golden frames: [samples/](samples/) holds a generic hero, scene, voice and two plans made for
+Golden frames: [samples/](samples/) holds a generic hero, scene, voice, sound and three plans made for
 this repo (CC0-1.0); chosen stills of it are compared with [tests/golden/](tests/golden/). A change
 that is meant to move pixels ships the new frames in its PR:
 

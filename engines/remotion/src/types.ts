@@ -32,7 +32,23 @@ export type Shot = {
   frame: Member[];
   action: string;
   lines: Line[];
+  in: Join; // how the shot comes in: the previous shot's transition
+  out: Join; // how it passes into the next
 };
+
+// A transition on one side of a cut: the frames it takes there (0 for a cut).
+export type Join = { kind: string; frames: number };
+
+// A line's own text, verbatim; `words` (frames from the line's start) when word by word.
+export type Caption = {
+  line_id: string;
+  start: number;
+  frames: number;
+  text: string;
+  words?: { text: string; start: number }[];
+};
+
+export type Cue = { kind: "voice" | "sound"; id: string; audio: string; start: number };
 
 export type Point = [number, number];
 
@@ -57,4 +73,6 @@ export type Timeline = {
   scene: { id: string; image: string } | null;
   heroes: Record<string, HeroAsset>;
   shots: Shot[];
+  captions: Caption[];
+  audio: Cue[];
 };

@@ -14,6 +14,20 @@ running cursor, so nothing drifts:
 
 Mouth levels per frame (0 closed, 1 open, 2 wide) come from each line's WAV loudness, the
 method Hivewood proved; levels a project supplies win.
+
+Transitions, captions and sound (T09) are resolved here too, so the engine only draws:
+
+- A shot's ``transition`` is how it passes into the next. The cuts (``cut``, ``match_cut``,
+  ``smash_cut``, ``jump_cut``) change the picture between two frames: what makes them a
+  match, a smash or a jump is in the shots the plan chose, not in the join. ``dissolve``
+  and ``whip`` overlap the two shots in a window centred on the cut; ``fade`` goes down to
+  black at the end of the shot and up from black at the start of the next. Each shot gives
+  at most half its length to one side, so windows never meet and nothing moves in time:
+  the voice keeps its frames. ``end`` closes the reel on its last frame; the last shot
+  with ``fade`` fades to black, with anything else it just ends.
+- Captions are the lines' own text, never changed: each line whole while it plays, or word
+  by word from the line's word timings (profile ``captions``).
+- The audio track: every line from its first frame, every sound from its shot's start.
 """
 
 from __future__ import annotations
@@ -38,6 +52,9 @@ BREATH_S = 0.25  # between two lines in one shot
 TAIL_S = 0.25  # after a shot's last line
 MOUTH_OPEN = 0.18  # frame loudness, as a share of the line's loud level, that opens the mouth
 MOUTH_WIDE = 0.85  # ... and that opens it wide
+# Seconds each side of the cut gives to a transition (the window is twice this).
+TRANSITION_HALF_S = {"dissolve": 0.25, "whip": 0.15, "fade": 0.3}
+CAPTIONS = "line"  # the profile default
 
 
 class TimingError(Exception):
@@ -228,6 +245,7 @@ def build(
     if problems:
         raise TimingError(problems)
 
+    join(shots, fps)
     planned_total = plan.doc["length_s"]
     real_total = cursor / fps
     if abs(real_total - planned_total) > tolerance * planned_total:
@@ -252,4 +270,66 @@ def build(
         "tolerance": tolerance,
         "retimed": retimed,
         "shots": shots,
+        "captions": captions(shots, prof.get("captions", CAPTIONS), fps),
+        "audio": audio_track(shots),
     }
+
+
+def join(shots: list[dict[str, Any]], fps: int) -> None:
+    """Give each shot ``in`` and ``out``: the transition kind and the frames it takes on
+    that side of the cut (0 for a cut). Mutates ``shots``."""
+    for shot in shots:
+        shot["in"] = {"kind": "cut", "frames": 0}
+    for index, shot in enumerate(shots):
+        kind = shot["transition"]
+        after = shots[index + 1] if index + 1 < len(shots) else None
+        half = round(TRANSITION_HALF_S.get(kind, 0) * fps)
+        if after is None and kind != "fade":
+            half = 0  # nothing follows: the reel ends on the shot's last frame
+        half = min(half, shot["frames"] // 2, after["frames"] // 2 if after else half)
+        shot["out"] = {"kind": kind, "frames": half}
+        if after is not None:
+            after["in"] = {"kind": kind, "frames": half}
+
+
+def captions(shots: list[dict[str, Any]], mode: str, fps: int) -> list[dict[str, Any]]:
+    """The captions the engine shows: each line's own text over the line's frames, with
+    its words (frames from the line's start) when shown word by word."""
+    if mode == "none":
+        return []
+    out = []
+    for shot in shots:
+        for line in shot["lines"]:
+            item: dict[str, Any] = {
+                "line_id": line["id"],
+                "start": line["start"],
+                "frames": line["frames"],
+                "text": line["text"],
+            }
+            if mode == "words" and "words" in line:
+                item["words"] = [
+                    {"text": w["text"], "start": round(w["start_s"] * fps)} for w in line["words"]
+                ]
+            out.append(item)
+    return out
+
+
+def audio_track(shots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What plays on the audio track and from which frame: lines and shot sounds."""
+    out = []
+    for shot in shots:
+        if "sound" in shot:
+            sound = shot["sound"]
+            out.append(
+                {
+                    "kind": "sound",
+                    "id": sound["id"],
+                    "audio": sound["audio"],
+                    "start": sound["start"],
+                }
+            )
+        for line in shot["lines"]:
+            out.append(
+                {"kind": "voice", "id": line["id"], "audio": line["audio"], "start": line["start"]}
+            )
+    return out

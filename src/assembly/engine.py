@@ -171,6 +171,7 @@ def render_command(staging: Staging, engine_dir: Path = ENGINE_DIR) -> list[str]
         "--pixel-format=yuv420p",
         "--audio-codec=aac",
         "--sample-rate=48000",
+        "--enforce-audio-track",  # a silent reel still carries a track as long as the video
         "--log=warn",
     ]
 

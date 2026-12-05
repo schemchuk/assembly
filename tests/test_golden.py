@@ -1,5 +1,5 @@
-"""Heroes, camera and golden frames (T07, T08, ADR 009): the sample frames match the stored
-PNGs, a moved arm does not, a frame renders the same twice. The renders run only when the
+"""Heroes, camera, transitions and golden frames (T07-T09, ADR 009): the sample frames match
+the stored PNGs, a moved arm does not, a frame renders the same twice. The renders run only when the
 engine is installed (`assembly setup`)."""
 
 import re
@@ -40,6 +40,20 @@ def test_camera_frames_cover_each_size_angle_and_move() -> None:
     expected |= {f"move-{v}-{at}" for v in DEFAULT.moves for at in ("start", "mid", "end")}
     assert set(frames) == expected
     assert len(set(frames.values())) == len(frames)  # no two names share a frame
+
+
+def test_transition_frames_cover_each_transition_mid_way_and_the_captions() -> None:
+    timeline = golden.sample_timeline(plan_path=golden.TRANSITIONS)[0]
+    frames = golden.transition_frames(timeline)
+    expected = {f"transition-{v}" for v in DEFAULT.transitions} | {"caption-line", "caption-word"}
+    assert set(frames) == expected
+    for shot in timeline["shots"]:
+        half = shot["out"]["frames"]
+        cut = shot["start"] + shot["frames"]
+        if shot["transition"] in ("whip", "dissolve"):  # the frame lies inside the overlap
+            assert cut - half < frames[f"transition-{shot['transition']}"] < cut + half
+        if shot["transition"] == "fade":
+            assert cut - half < frames["transition-fade"] < cut
 
 
 def picture(path: Path, box: tuple[int, int, int, int] | None, shade: int = 0) -> Path:

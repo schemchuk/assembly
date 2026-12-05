@@ -1,0 +1,172 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-golden-transitions",
+  "script_id": "golden-transitions",
+  "style": "lively-comedy",
+  "made_at": "2026-12-05T12:00:00Z",
+  "length_s": 12,
+  "format": {
+    "aspect": "9:16"
+  },
+  "shots": [
+    {
+      "id": "t1-cut",
+      "beat_id": "b1",
+      "start_s": 0.0,
+      "length_s": 1.5,
+      "size": "wide",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "left"
+        },
+        {
+          "who": "hero-b",
+          "where": "right"
+        }
+      ],
+      "action": "Both stand.",
+      "transition": "cut"
+    },
+    {
+      "id": "t2-match-cut",
+      "beat_id": "b1",
+      "start_s": 1.5,
+      "length_s": 1.5,
+      "size": "medium",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "center"
+        }
+      ],
+      "action": "A says hello, word by word.",
+      "line_ids": [
+        "l1"
+      ],
+      "transition": "match_cut"
+    },
+    {
+      "id": "t3-smash-cut",
+      "beat_id": "b2",
+      "start_s": 3.0,
+      "length_s": 1.5,
+      "size": "wide",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "left"
+        },
+        {
+          "who": "hero-b",
+          "where": "right"
+        }
+      ],
+      "action": "Both stand.",
+      "transition": "smash_cut"
+    },
+    {
+      "id": "t4-jump-cut",
+      "beat_id": "b2",
+      "start_s": 4.5,
+      "length_s": 1.5,
+      "size": "close",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-b",
+          "where": "center"
+        }
+      ],
+      "action": "B waits.",
+      "transition": "jump_cut"
+    },
+    {
+      "id": "t5-whip",
+      "beat_id": "b3",
+      "start_s": 6.0,
+      "length_s": 1.5,
+      "size": "wide",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "left"
+        },
+        {
+          "who": "hero-b",
+          "where": "right"
+        }
+      ],
+      "action": "A knock is heard.",
+      "sound": "knock",
+      "transition": "whip"
+    },
+    {
+      "id": "t6-dissolve",
+      "beat_id": "b3",
+      "start_s": 7.5,
+      "length_s": 1.5,
+      "size": "medium",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-b",
+          "where": "center"
+        }
+      ],
+      "action": "B laughs.",
+      "line_ids": [
+        "l4"
+      ],
+      "transition": "dissolve"
+    },
+    {
+      "id": "t7-fade",
+      "beat_id": "b4",
+      "start_s": 9.0,
+      "length_s": 1.5,
+      "size": "wide",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "left"
+        },
+        {
+          "who": "hero-b",
+          "where": "right"
+        }
+      ],
+      "action": "Both stand.",
+      "transition": "fade"
+    },
+    {
+      "id": "t8-end",
+      "beat_id": "b4",
+      "start_s": 10.5,
+      "length_s": 1.5,
+      "size": "medium",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "hero-a",
+          "where": "center"
+        }
+      ],
+      "action": "A holds to the end.",
+      "transition": "end"
+    }
+  ]
+}
