@@ -26,7 +26,8 @@ Transitions, captions and sound (T09) are resolved here too, so the engine only 
   the voice keeps its frames. ``end`` closes the reel on its last frame; the last shot
   with ``fade`` fades to black, with anything else it just ends.
 - Captions are the lines' own text, never changed: each line whole while it plays, or word
-  by word from the line's word timings (profile ``captions``).
+  by word from the line's word timings (profile ``captions``), in the upper safe band of
+  the frame or just above a phone's controls (profile ``captions_at``, default ``top``).
 - The audio track: every line from its first frame, every sound from its shot's start.
 """
 
@@ -55,6 +56,7 @@ MOUTH_WIDE = 0.85  # ... and that opens it wide
 # Seconds each side of the cut gives to a transition (the window is twice this).
 TRANSITION_HALF_S = {"dissolve": 0.25, "whip": 0.15, "fade": 0.3}
 CAPTIONS = "line"  # the profile default
+CAPTIONS_AT = "top"  # the profile default: the upper safe band
 
 
 class TimingError(Exception):
@@ -271,6 +273,7 @@ def build(
         "retimed": retimed,
         "shots": shots,
         "captions": captions(shots, prof.get("captions", CAPTIONS), fps),
+        "captions_at": prof.get("captions_at", CAPTIONS_AT),
         "audio": audio_track(shots),
     }
 

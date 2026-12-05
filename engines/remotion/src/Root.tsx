@@ -15,6 +15,7 @@ const SAMPLE: Timeline = {
   heroes: {},
   shots: [],
   captions: [],
+  captions_at: "top",
   audio: [],
 };
 

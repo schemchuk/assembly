@@ -32,7 +32,9 @@ parallax. A project that draws its scenes in code exports each one once as a sti
 One SVG per hero with the groups `legs`, `arm-back`, `body`, `head` (holding
 `eyes-open`, `eyes-closed`, `mouth-closed`, `mouth-open`, `mouth-wide`) and `arm-front`.
 Its rig in the YAML: `viewbox` [w, h], `neck`, `front` and `back` shoulder points,
-optional `blink` (frame offset) and `holds` (the back hand holds a prop). `poses`: the
+optional `blink` (frame offset), `holds` (the back hand holds a prop) and `head_width` (the
+head with ears and hat, in viewBox units, centred on the neck; default 0.7 of the neck
+height; the camera keeps it whole in frame). `poses`: the
 ones it may take, from what the adapter draws (`idle`, `talking`, `point`, `shrug`,
 `laugh` in remotion-2d).
 
@@ -43,8 +45,8 @@ ones it may take, from what the adapter draws (`idle`, `talking`, `point`, `shru
 Written by the project's own code from its cast, scenes and voiced lines
 (`schema/assets.v1.json`, samples in `samples/assets.yaml` and `schema/samples/`):
 
-- `contract: assets/v1.2`, `project: <id>`, `profiles` (e.g. `9:16`, 1080 x 1920, 30 fps,
-  `captions: line | words | none`).
+- `contract: assets/v1.3`, `project: <id>`, `profiles` (e.g. `9:16`, 1080 x 1920, 30 fps,
+  `captions: line | words | none`, `captions_at: top | bottom`, default `top`).
 - `heroes`, `scenes`, `sounds` (id = the plan's sound text in lower case, `-` between
   words: "plate scrape" -> `plate-scrape`).
 - `voice`: one entry per script line id, `who`, `text` (captions show it as written),

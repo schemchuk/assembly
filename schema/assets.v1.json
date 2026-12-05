@@ -83,6 +83,11 @@
           "description": "How the lines' own text is shown: line (each line whole while it plays, the default), words (word by word where a line has word timings, else whole) or none. Added in assets/v1.2.",
           "type": "string",
           "enum": ["line", "words", "none"]
+        },
+        "captions_at": {
+          "description": "Where captions sit, inside the frame's safe area: top (the upper band, clear of faces and of a phone's controls, the default) or bottom (just above the controls). Added in assets/v1.3.",
+          "type": "string",
+          "enum": ["top", "bottom"]
         }
       }
     },
@@ -121,6 +126,11 @@
             "holds": {
               "description": "The back hand holds a prop: arm-back stays put.",
               "type": "boolean"
+            },
+            "head_width": {
+              "description": "Width of the head with ears and hat, centred on the neck, in viewBox units; the camera keeps it whole in frame. Default 0.7 of the neck height. Added in assets/v1.3.",
+              "type": "number",
+              "exclusiveMinimum": 0
             }
           }
         },

@@ -12,6 +12,10 @@ import type { Rig, Shot } from "./types";
 // - move: offsets, zoom and turn along the shot; `truck`, `dolly`, `push_in` and `pull_out`
 //   move the scene less than the heroes (parallax), `handheld` is seeded by the shot id.
 // The frame never leaves the stage: the scale grows until the whole path, turned, stays on it.
+// No head is cut by the frame edge (issue #11): the subject keeps headroom above the top of
+// its box for the whole shot (bar `extreme_close` and `insert`, which crop the head by
+// design), and another hero whose head would not be whole in frame at some point of the
+// shot is left out of it; the over-the-shoulder hero is kept, the edge is its point.
 
 export type View = {
   x: number; // stage point at the frame centre
@@ -20,7 +24,8 @@ export type View = {
   rotate: number; // degrees
 };
 
-export type Camera = { scene: View; heroes: View; blur: number };
+// `hidden`: heroes left out of the shot, their heads would be cut by the frame edge.
+export type Camera = { scene: View; heroes: View; blur: number; hidden: Set<string> };
 
 // Visible height and the point at the frame centre, in shares of the subject from its top;
 // `across` is the point's share of its width. `head` is the rig's neck height (share).
@@ -57,6 +62,9 @@ const OTS_OTHER = 0.42; // ... and the other hero's centre this far on the other
 const WHIP = [0.35, 0.65]; // shares of the shot: hold, whip in between, hold on the subject
 const BLUR = 0.35; // px of blur per px of whip motion per frame, at most MAX_BLUR
 const MAX_BLUR = 30;
+const HEADROOM = 0.03; // of the frame height, kept above the top of the subject's box
+const HEAD_WIDTH = 0.7; // of the head's height: the face with its ears, a hat brim
+const CROPS_HEAD = new Set(["extreme_close", "insert"]);
 
 type Motion = { dx: number; dy: number; zoom: number; rot: number }; // dx, dy: view shares
 const PARALLAX: Record<string, number> = { truck: 0.5, dolly: 0.5, push_in: 0.5, pull_out: 0.5 };
@@ -136,6 +144,50 @@ const subjectOf = (shot: Shot, placed: Map<string, Spot>): string | null => {
 
 type Base = { x: number; y: number; scale: number; dx: number; dy: number; rot: number };
 
+// The head of a hero in stage px: from the top of its box down to the neck, the rig's
+// `head_width` (else HEAD_WIDTH of its height) wide around the neck. The box top lies at or
+// above the top of the hat.
+const headOf = (spot: Spot, rig: Rig | undefined): Box => {
+  const [vw, vh] = rig ? rig.viewbox : [1, 1];
+  const [nx, ny] = rig ? rig.neck : [0.5, 0.4];
+  const high = (ny / vh) * spot.height;
+  const wide = rig?.head_width ? (rig.head_width / vw) * spot.width : high * HEAD_WIDTH;
+  const cx = spot.x + (nx / vw) * spot.width;
+  return { x: cx - wide / 2, y: spot.y, width: wide, height: high };
+};
+
+// Where a stage point lands in the frame through a view (as `layerStyle` draws it).
+const onFrame = (view: View, x: number, y: number, width: number, height: number) => {
+  const r = (view.rotate * Math.PI) / 180;
+  const ux = (x - view.x) * view.scale;
+  const uy = (y - view.y) * view.scale;
+  return {
+    x: width / 2 + ux * Math.cos(r) - uy * Math.sin(r),
+    y: height / 2 + ux * Math.sin(r) + uy * Math.cos(r),
+  };
+};
+
+const EDGE = 0.5; // px of slack, so a head that just touches the edge still counts as whole
+const whole = (box: Box, view: View, width: number, height: number): boolean =>
+  [
+    [box.x, box.y],
+    [box.x + box.width, box.y],
+    [box.x, box.y + box.height],
+    [box.x + box.width, box.y + box.height],
+  ].every(([x, y]) => {
+    const p = onFrame(view, x, y, width, height);
+    return p.x >= -EDGE && p.x <= width + EDGE && p.y >= -EDGE && p.y <= height + EDGE;
+  });
+
+// The hero the over-the-shoulder angle puts at the frame edge: the one nearest the subject.
+const shoulderOf = (who: string, placed: Map<string, Spot>): string | null => {
+  const subject = placed.get(who) as Spot;
+  const sx = subject.x + subject.width / 2;
+  const others = [...placed.entries()].filter(([id]) => id !== who);
+  const dist = ([, s]: [string, Spot]) => Math.abs(s.x + s.width / 2 - sx);
+  return others.sort((a, b) => dist(a) - dist(b))[0]?.[0] ?? null;
+};
+
 const base = (
   shot: Shot,
   placed: Map<string, Spot>,
@@ -182,11 +234,9 @@ const angled = (
       if (who === null) return view;
       const subject = placed.get(who) as Spot;
       const sx = subject.x + subject.width / 2;
-      const others = [...placed.entries()].filter(([id]) => id !== who).map(([, s]) => s);
-      const other = others.sort(
-        (a, b) => Math.abs(a.x + a.width / 2 - sx) - Math.abs(b.x + b.width / 2 - sx),
-      )[0];
-      if (!other) return { ...view, dx: OTS_SUBJECT };
+      const near = shoulderOf(who, placed);
+      if (near === null) return { ...view, dx: OTS_SUBJECT };
+      const other = placed.get(near) as Spot;
       const ox = other.x + other.width / 2;
       const dir = ox >= sx ? 1 : -1;
       // Wide enough that the subject at a third and the other's near half both fit.
@@ -223,24 +273,70 @@ export const camera = (
     (width * c + height * s + spanX * width) / width,
     (width * s + height * c + spanY * height) / height,
   );
-  const scale = Math.max(b.scale, cover, 1);
-  const vw = width / scale;
-  const vh = height / scale;
-  const bx = (width * c + height * s) / (2 * scale);
-  const by = (width * s + height * c) / (2 * scale);
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-  const x0 = clamp(b.x, bx - Math.min(...dxs) * vw, width - bx - Math.max(...dxs) * vw);
-  const y0 = clamp(b.y, by - Math.min(...dys) * vh, height - by - Math.max(...dys) * vh);
+  const who = subjectOf(shot, placed);
+  const keepsHead = who !== null && !CROPS_HEAD.has(shot.size);
+  // Heads are judged on the frames the shot rests on: a whip only once it lands.
+  const judged = shot.move === "whip_pan" ? path.slice(Math.ceil(WHIP[1] * (path.length - 1))) : path;
+
+  // The frame for a scale: where its centre goes, the subject's headroom kept.
+  const fit = (scale: number) => {
+    const vw = width / scale;
+    const vh = height / scale;
+    const bx = (width * c + height * s) / (2 * scale);
+    const by = (width * s + height * c) / (2 * scale);
+    const x0 = clamp(b.x, bx - Math.min(...dxs) * vw, width - bx - Math.max(...dxs) * vw);
+    const yMax = height - by - Math.max(...dys) * vh;
+    const yMin = by - Math.min(...dys) * vh;
+    // Headroom: the view rises until the subject's box top sits HEADROOM below the frame
+    // top on every frame, zoom included; the stage edge still wins.
+    let y1 = yMax;
+    if (keepsHead) {
+      const top = (placed.get(who) as Spot).y;
+      for (const m of path) {
+        y1 = Math.min(y1, top - (b.dy + m.dy) * vh + ((0.5 - HEADROOM) * height) / (scale * m.zoom));
+      }
+    }
+    const y0 = clamp(Math.min(b.y, y1), yMin, yMax);
+    const heroesAt = (m: Motion): View => ({
+      x: x0 + (b.dx + m.dx) * vw,
+      y: y0 + (b.dy + m.dy) * vh,
+      scale: scale * m.zoom,
+      rotate: b.rot + m.rot,
+    });
+    return { scale, vw, vh, x0, y0, heroesAt };
+  };
+
+  // The smallest scale at which the turned frame and the whole path stay on the stage.
+  const floor = Math.max(cover, 1);
+  let f = fit(Math.max(b.scale, floor));
+  // The camera steps back until the subject's whole head stays in frame (a push-in on a
+  // close shot would otherwise end inside the hat), never past the stage edge.
+  if (keepsHead) {
+    const head = headOf(placed.get(who) as Spot, rigs[who]);
+    while (f.scale > floor && !judged.every((m) => whole(head, f.heroesAt(m), width, height))) {
+      f = fit(Math.max(floor, f.scale * 0.97));
+    }
+  }
+  const { scale, vw, vh, x0, y0, heroesAt } = f;
+
+  const keep = new Set(who === null ? [] : [who]);
+  const near = who !== null && shot.angle === "over_shoulder" ? shoulderOf(who, placed) : null;
+  if (near !== null) keep.add(near);
+  const hidden = new Set(
+    [...placed.entries()]
+      .filter(([id, spot]) => {
+        if (keep.has(id)) return false;
+        const head = headOf(spot, rigs[id]);
+        return !judged.every((m) => whole(head, heroesAt(m), width, height));
+      })
+      .map(([id]) => id),
+  );
 
   const m = at(local);
   const p = PARALLAX[shot.move] ?? 1;
   const rotate = b.rot + m.rot;
-  const heroes: View = {
-    x: x0 + (b.dx + m.dx) * vw,
-    y: y0 + (b.dy + m.dy) * vh,
-    scale: scale * m.zoom,
-    rotate,
-  };
+  const heroes = heroesAt(m);
   const scene: View = {
     x: x0 + (b.dx + p * m.dx) * vw,
     y: y0 + (b.dy + p * m.dy) * vh,
@@ -250,7 +346,7 @@ export const camera = (
   // Motion blur for the whip: screen px the image travels this frame.
   const travel = local > 0 ? Math.abs(m.dx - at(local - 1).dx) * width : 0;
   const blur = shot.move === "whip_pan" ? Math.min(MAX_BLUR, travel * BLUR) : 0;
-  return { scene, heroes, blur };
+  return { scene, heroes, blur, hidden };
 };
 
 // CSS for a W x H layer seen through a view: the view's point lands on the frame centre.
@@ -265,3 +361,35 @@ export const layerStyle = (view: View, width: number, height: number): React.CSS
     `translate(${width / 2}px, ${height / 2}px) rotate(${view.rotate}deg) ` +
     `scale(${view.scale}) translate(${-view.x}px, ${-view.y}px)`,
 });
+
+// The heroes drawn in a shot whose head the frame edge cuts on some frame it rests on, with
+// the first such frame: what issue #11 forbids, bar the cuts the shot means (`extreme_close`
+// and `insert` on the subject, the over-the-shoulder hero). Tests run it under Node.
+export const cutHeads = (
+  shot: Shot,
+  placed: Map<string, Spot>,
+  rigs: Record<string, Rig>,
+  width: number,
+  height: number,
+): { who: string; frame: number }[] => {
+  const who = subjectOf(shot, placed);
+  const allowed = new Set<string>();
+  if (who !== null && CROPS_HEAD.has(shot.size)) allowed.add(who);
+  if (who !== null && shot.angle === "over_shoulder") {
+    const near = shoulderOf(who, placed);
+    if (near !== null) allowed.add(near);
+  }
+  const frames = Math.max(1, shot.frames);
+  const first = shot.move === "whip_pan" ? Math.ceil(WHIP[1] * (frames - 1)) : 0;
+  const out: { who: string; frame: number }[] = [];
+  const views = Array.from({ length: frames - first }, (_, i) =>
+    camera(shot, placed, rigs, width, height, first + i),
+  );
+  for (const [id, spot] of placed) {
+    if (allowed.has(id) || views[0].hidden.has(id)) continue;
+    const head = headOf(spot, rigs[id]);
+    const bad = views.findIndex((v) => !whole(head, v.heroes, width, height));
+    if (bad >= 0) out.push({ who: id, frame: first + bad });
+  }
+  return out;
+};

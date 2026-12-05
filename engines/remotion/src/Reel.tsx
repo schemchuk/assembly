@@ -31,8 +31,10 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
   const { scene, heroes, width, height } = timeline;
   const rigs = Object.fromEntries(Object.entries(heroes).map(([id, h]) => [id, h.rig]));
   const placed = spots(shot.frame, rigs, width, height);
-  const order = [...placed.entries()].sort((a, b) => a[1].z - b[1].z);
   const view = camera(shot, placed, rigs, width, height, local);
+  const order = [...placed.entries()]
+    .filter(([who]) => !view.hidden.has(who))
+    .sort((a, b) => a[1].z - b[1].z);
   const join = look(shot, local, width);
   const blur = view.blur + join.blur;
   return (
@@ -97,7 +99,12 @@ export const Reel: React.FC<Timeline> = (timeline) => (
         durationInFrames={caption.frames}
         name={`caption ${caption.line_id}`}
       >
-        <CaptionView caption={caption} width={timeline.width} height={timeline.height} />
+        <CaptionView
+          caption={caption}
+          at={timeline.captions_at}
+          width={timeline.width}
+          height={timeline.height}
+        />
       </Sequence>
     ))}
     {timeline.audio.map((cue, index) => (
