@@ -29,7 +29,7 @@ import yaml
 
 from assembly import plan as plan_mod
 from assembly.assets import Assets
-from assembly.check import sound_id
+from assembly.check import line_pose, sound_id
 from assembly.plan import Plan
 
 FORMAT = 1  # timeline JSON version, read by the engine
@@ -192,6 +192,7 @@ def build(
                 "who": line.get("who"),
                 "text": line["text"],
                 "audio": line["audio"],
+                "pose": line_pose(line),
                 "start": cursor + offset,
                 "frames": length,
                 "mouth": mouth,

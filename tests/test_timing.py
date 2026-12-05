@@ -168,3 +168,10 @@ def test_profile_by_name_or_aspect(plan: Plan, project: Assets) -> None:
     assert build(plan, project, profile="slow")["frames"] == 12 * 24
     with pytest.raises(TimingError, match="profile 'nope'"):
         build(plan, project, profile="nope")
+
+
+def test_lines_carry_their_pose(plan: Plan, project: Assets) -> None:
+    next(v for v in project.doc["voice"] if v["id"] == "l3")["pose"] = "shrug"
+    timeline = build(plan, project)
+    assert shot(timeline, "s1")["lines"][0]["pose"] == "talking"
+    assert shot(timeline, "s3")["lines"][0]["pose"] == "shrug"

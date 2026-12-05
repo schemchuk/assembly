@@ -22,6 +22,7 @@ class Capabilities:
     angles: tuple[str, ...]
     moves: tuple[str, ...]
     transitions: tuple[str, ...]
+    poses: tuple[str, ...]  # hero poses the engine draws (assets/v1 voice line `pose`)
 
     def supports(self, field: str, value: str) -> bool:
         allowed: tuple[str, ...] = getattr(self, FIELDS[field])
@@ -61,6 +62,7 @@ REMOTION_2D = Capabilities(
         "whip_pan",
     ),
     transitions=("cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"),
+    poses=("idle", "talking", "point", "shrug", "laugh"),
 )
 
 ADAPTERS = {REMOTION_2D.adapter: REMOTION_2D}

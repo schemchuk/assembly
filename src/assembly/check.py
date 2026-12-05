@@ -5,7 +5,8 @@ rendered by remotion-2d``. All problems are collected, so one run shows everythi
 
 Matching rules:
 - ``frame[].who`` is a hero id, except where the hero is ``off_screen`` (heard, not drawn).
-- ``line_ids[]`` are voice line ids.
+- ``line_ids[]`` are voice line ids. A line's speaker in frame takes the line's ``pose``
+  (default ``talking``): the hero must list it and the adapter must draw it.
 - ``sound`` is the director's short description of what is heard; the project names the
   sound by it: lower case, every run of other characters a ``-`` ("plate scrape" ->
   ``plate-scrape``).
@@ -16,10 +17,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from typing import Any
 
 from assembly.assets import Assets
 from assembly.capabilities import FIELDS, Capabilities
 from assembly.plan import Plan
+
+DEFAULT_POSE = "talking"  # a speaker's pose when the line names none
+
+
+def line_pose(line: dict[str, Any]) -> str:
+    pose: str = line.get("pose", DEFAULT_POSE)
+    return pose
 
 
 def sound_id(text: str) -> str:
@@ -51,7 +60,30 @@ def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
         for index, line_id in enumerate(shot.get("line_ids", [])):
             if line_id not in lines:
                 yield f"{where}: line_ids[{index}]: line {line_id!r} not in the assets"
+                continue
+            yield from _pose_problems(
+                f"{where}: line_ids[{index}]", lines[line_id], shot, heroes, caps
+            )
         if "sound" in shot:
             wanted = sound_id(shot["sound"])
             if wanted not in sounds:
                 yield f"{where}: sound: {shot['sound']!r} needs sound {wanted!r} in the assets"
+
+
+def _pose_problems(
+    where: str,
+    line: dict[str, Any],
+    shot: dict[str, Any],
+    heroes: dict[str, dict[str, Any]],
+    caps: Capabilities,
+) -> Iterator[str]:
+    """The speaker, when drawn in this shot, must have the line's pose and the adapter too."""
+    drawn = {m["who"] for m in shot["frame"] if m["where"] != "off_screen"}
+    who = line.get("who")
+    if who not in drawn or who not in heroes:
+        return
+    pose = line_pose(line)
+    if pose not in caps.poses:
+        yield f"{where}: pose {pose!r} of line {line['id']!r} is not drawn by {caps.adapter}"
+    elif pose not in heroes[who]["poses"]:
+        yield f"{where}: hero {who!r} has no pose {pose!r} (line {line['id']!r})"
