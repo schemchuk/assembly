@@ -97,7 +97,10 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
 8. **Render record** (ADR 003): `<video>.render.json` (`render/v1`), written at the end of
    every run, good or failed, with every field of spec F4. `assembly record <video>
    [--json]` prints it. Hashes: SHA-256 of the plan file, each asset, the output and the
-   engine sources and lockfile.
+   engine sources and lockfile. T10 (2026-12-05): two renders of the same plan and assets
+   give the same record bar its run fields (`render_id`, `started_at`, `finished_at`,
+   `wall_minutes`, `machine`; `assembly.record.stable`), the output hash included. An
+   error nobody planned for still writes the record, naming the stage it broke in.
 9. **One render at a time, timeouts** (ADR 007): an OS file lock in
    `~/.local/state/assembly/render.lock`; a second call waits up to `--wait` (default 0:
    refuse at once, so a project's daily cycle decides) and then fails with "busy". Stages
@@ -110,6 +113,14 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     the dir is removed after every run); assembly writes only the output video and its
     record (spec AC 7). Until a plan names scenes, a render draws the first scene of the
     assets or the one `--scene` names.
+    T10 (2026-12-05): the engine renders through `engines/remotion/render.mjs`, not
+    `remotion render`. Remotion's own video path hands raw frames to its encoder, and the
+    same timeline came out a few pixels different from run to run (a different output
+    hash each time). Its PNG frames are the same every run, and so is x264 on the same
+    frames, so the script renders the audio to WAV, then streams the PNG frames in order
+    into Remotion's bundled ffmpeg: x264 CRF 18 on 4 threads (its output depends on the
+    thread count), AAC 320k, no metadata, bitexact flags. Frames go through a pipe, not
+    the staging dir, which sits in the system temp dir (often RAM).
 11. **Delivery** (ADR 008): live clone `~/.local/share/assembly` on `main`, run as
     `uv run --project ~/.local/share/assembly assembly render ...`; the engine's
     `node_modules` installed by `assembly setup` (`npm ci`, pinned lockfile). Consumers

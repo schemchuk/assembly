@@ -9,8 +9,8 @@ one, and blocks the release.
 Assembly writes only the output video and its record (spec AC 7). The video appears in one
 step when it is whole; a failed run leaves no new video.
 
-T06 draws the scene and plain cuts, T07 the heroes; the full record checks of every stage
-come with T10.
+An error nobody planned for (a bug) still ends in a record: the failure names the stage
+it broke in and the error, and the run exits non-zero like any other failure.
 """
 
 from __future__ import annotations
@@ -119,7 +119,12 @@ class Run:
     )
     timeline: dict[str, Any] | None = None
     output_hash: str | None = None
+    stage: str = "validate"  # the stage running now: where an unplanned error is reported
     failures: list[dict[str, Any]] = field(default_factory=list)
+
+    def enter(self, stage: str) -> str:
+        self.stage = stage
+        return stage
 
     def read_inputs(self) -> None:
         """What can be known of the inputs even if they are invalid, for the record."""
@@ -240,7 +245,7 @@ def stages(
     timeout: float | None,
     caps: Capabilities,
 ) -> None:
-    with bounded("validate", STAGE_TIMEOUTS["validate"]):
+    with bounded(state.enter("validate"), STAGE_TIMEOUTS["validate"]):
         problems: list[str] = []
         found_plan = found_assets = None
         try:
@@ -260,12 +265,12 @@ def stages(
         state.engine["version"] = engine.version()
         state.engine["hash"] = engine.engine_hash()
 
-    with bounded("check", STAGE_TIMEOUTS["check"]):
+    with bounded(state.enter("check"), STAGE_TIMEOUTS["check"]):
         problems = check(found_plan, found_assets, caps)
         if problems:
             raise Failed("check", problems)
 
-    with bounded("timing", STAGE_TIMEOUTS["timing"]):
+    with bounded(state.enter("timing"), STAGE_TIMEOUTS["timing"]):
         try:
             line = timing.build(found_plan, found_assets, profile=profile, director=director)
         except timing.TimingError as err:
@@ -273,23 +278,28 @@ def stages(
         state.timeline = line = dress(line, found_assets, chosen)
 
     with ExitStack() as stack:
+        state.enter("lock")
         try:
             stack.enter_context(lock.render_lock(wait))
         except lock.Busy as err:
             raise Failed("lock", [str(err)]) from None
-        with bounded("stage", STAGE_TIMEOUTS["stage"]):
+        with bounded(state.enter("stage"), STAGE_TIMEOUTS["stage"]):
             try:
                 staging = stack.enter_context(engine.staged(line, found_assets))
             except OSError as err:
                 raise Failed("stage", [str(err)]) from None
+        state.enter("render")
         try:
             video = engine.render(staging, timeout or render_timeout(line["seconds"]))
         except engine.EngineError as err:
             raise Failed("render", [str(err)]) from None
-        with bounded("hash", STAGE_TIMEOUTS["hash"]):
-            state.out.parent.mkdir(parents=True, exist_ok=True)
-            publish(video, state.out)
-            state.output_hash = record_mod.sha256_files([state.out])
+        with bounded(state.enter("hash"), STAGE_TIMEOUTS["hash"]):
+            try:
+                state.out.parent.mkdir(parents=True, exist_ok=True)
+                publish(video, state.out)
+                state.output_hash = record_mod.sha256_files([state.out])
+            except OSError as err:
+                raise Failed("hash", [str(err)]) from None
 
 
 def run(
@@ -319,6 +329,8 @@ def run(
         )
     except Failed as err:
         state.failures = [failure(err.stage, reason) for reason in err.reasons]
+    except Exception as err:  # a bug: still a record, still a blocked release
+        state.failures = [failure(state.stage, f"unexpected {type(err).__name__}: {err}")]
     state.out.parent.mkdir(parents=True, exist_ok=True)
     found = state.record()
     record_mod.write(found, state.out)
