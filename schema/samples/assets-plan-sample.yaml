@@ -1,0 +1,81 @@
+# assets/v1 sample for the director's sample plan (`schema/samples/shotplan.v1.json` in the
+# director's repo): its cast a, b and cat, its lines l1-l3 and the sounds it names.
+# Generic names; the files themselves are not in this repo (paths are only validated here).
+contract: assets/v1
+project: sample-plan
+profiles:
+  short:
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+heroes:
+  - id: a
+    svg: heroes/a.svg
+    rig: { viewbox: [300, 400], neck: [150, 160], front: [180, 182], back: [120, 182] }
+    poses: [idle, talking]
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: b
+    svg: heroes/b.svg
+    rig: { viewbox: [300, 400], neck: [150, 160], front: [180, 182], back: [120, 182] }
+    poses: [idle, talking]
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: cat
+    svg: heroes/cat.svg
+    rig: { viewbox: [300, 400], neck: [150, 200], front: [180, 230], back: [120, 230] }
+    poses: [idle]
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+scenes:
+  - id: kitchen
+    image: scenes/kitchen.svg
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+voice:
+  - id: l1
+    who: a
+    text: That plate is mine.
+    audio: voice/l1.wav
+    source: synthetic voice made for the sample
+    licence: own
+    commercial: true
+    ai_generated: true
+  - id: l2
+    who: b
+    text: Says who?
+    audio: voice/l2.wav
+    source: synthetic voice made for the sample
+    licence: own
+    commercial: true
+    ai_generated: true
+  - id: l3
+    who: a
+    text: Rock, paper, scissors.
+    audio: voice/l3.wav
+    source: synthetic voice made for the sample
+    licence: own
+    commercial: true
+    ai_generated: true
+sounds:
+  - id: plate-scrape
+    audio: sounds/plate-scrape.ogg
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: loud-chewing
+    audio: sounds/loud-chewing.ogg
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

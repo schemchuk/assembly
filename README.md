@@ -34,7 +34,9 @@ Under construction: package, CLI and repo hygiene (T01); the `assets/v1` contrac
 ([schema/assets.v1.json](schema/assets.v1.json), samples in [schema/samples/](schema/samples/))
 and its loader `assembly.assets.load` (T02); the `render/v1` record
 ([schema/render.v1.json](schema/render.v1.json)), written next to every video and printed by
-`assembly record <video> [--json]` (T03). Next: plan intake and `assembly check` (T04).
+`assembly record <video> [--json]` (T03); plan intake and
+`assembly check <plan> <assets>` against the engine's `assembly capabilities [--json]` (T04).
+Next: timing and lip sync (T05).
 
 ## Develop
 
@@ -43,6 +45,10 @@ uv sync
 uv run assembly --version
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 ```
+
+Tests read the `shotplan/v1` schema from a clone of
+[schemchuk/director](https://github.com/schemchuk/director): `~/.local/share/director` by
+default, or the folder in `ASSEMBLY_DIRECTOR`.
 
 This repo holds craft only: no consumer's heroes, scenes, renders or anything personal. A test
 fails on media files outside `samples/` and `tests/golden/` and on known consumers' ids

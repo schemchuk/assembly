@@ -7,3 +7,6 @@ __pycache__/
 .mypy_cache/
 node_modules/
 out/
+
+# The director clone CI checks plans against
+.director/

@@ -82,7 +82,8 @@ def doc_with(**changes: Any) -> dict[str, Any]:
 
 
 def test_there_are_samples_for_short_and_long() -> None:
-    assert [p.name for p in SAMPLE_FILES] == ["assets-long-16x9.yaml", "assets-short-9x16.yaml"]
+    names = [p.name for p in SAMPLE_FILES]
+    assert {"assets-long-16x9.yaml", "assets-short-9x16.yaml"} <= set(names)
 
 
 @pytest.mark.parametrize("sample", SAMPLE_FILES, ids=lambda p: p.stem)
