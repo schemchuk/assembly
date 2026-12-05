@@ -1,0 +1,254 @@
+"""Timing and lip sync (ADR 004, 006): plan + assets -> the resolved timeline for the engine.
+
+Voice drives timing. Everything is counted in whole frames at the profile's fps from a
+running cursor, so nothing drifts:
+
+- A shot with lines plays them back to back from its start, a short breath between two
+  lines, and ends a tail after the last one. When that needs more than the plan gave, the
+  shot is stretched and listed in ``retimed``; when the voice fits, the shot keeps the
+  plan's length (the director's hold is never cut).
+- A shot without lines keeps the plan's length.
+- Speech is never cut: a line lasts as long as its audio, rounded up to a frame.
+- If the total leaves the plan's length by more than the tolerance (the plan's style, else
+  15%), timing fails naming the most stretched shot.
+
+Mouth levels per frame (0 closed, 1 open, 2 wide) come from each line's WAV loudness, the
+method Hivewood proved; levels a project supplies win.
+"""
+
+from __future__ import annotations
+
+import math
+import wave
+from array import array
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from assembly import plan as plan_mod
+from assembly.assets import Assets
+from assembly.check import sound_id
+from assembly.plan import Plan
+
+FORMAT = 1  # timeline JSON version, read by the engine
+TOLERANCE = 0.15  # ADR 004 default share of the plan's length
+BREATH_S = 0.25  # between two lines in one shot
+TAIL_S = 0.25  # after a shot's last line
+MOUTH_OPEN = 0.18  # frame loudness, as a share of the line's loud level, that opens the mouth
+MOUTH_WIDE = 0.85  # ... and that opens it wide
+
+
+class TimingError(Exception):
+    """Timing failed; ``problems`` holds one line per problem, naming the shot."""
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = problems
+        super().__init__("; ".join(problems))
+
+
+@dataclass(frozen=True)
+class Audio:
+    """A 16-bit PCM WAV read once: its length and its mono samples."""
+
+    rate: int
+    samples: array[int]
+
+    @property
+    def seconds(self) -> float:
+        return len(self.samples) / self.rate
+
+
+def frames(seconds: float, fps: int) -> int:
+    """Seconds -> frames, rounded up so audio is never cut (tolerant to float noise)."""
+    return max(0, math.ceil(round(seconds * fps, 6)))
+
+
+def read_wav(path: Path) -> Audio:
+    """Read a 16-bit PCM WAV (first channel). Raises ValueError on anything else."""
+    try:
+        with wave.open(str(path), "rb") as w:
+            if w.getsampwidth() != 2:
+                raise ValueError("expected 16-bit PCM")
+            channels, rate = w.getnchannels(), w.getframerate()
+            samples = array("h", w.readframes(w.getnframes()))
+    except (OSError, EOFError, wave.Error) as err:
+        raise ValueError(f"not a readable WAV: {err}") from err
+    if channels > 1:
+        samples = samples[::channels]
+    return Audio(rate=rate, samples=samples)
+
+
+def mouth_from_audio(audio: Audio, length: int, fps: int) -> str:
+    """One digit per frame for lip flaps, from the frame's loudness (RMS).
+
+    The loud level is the 90th percentile of the frame RMS, so one shout does not shut the
+    mouth for the rest of the line. Frames past the end of the audio stay closed.
+    """
+    step = audio.rate / fps
+    rms = []
+    for k in range(length):
+        chunk = audio.samples[int(k * step) : int((k + 1) * step)]
+        rms.append(math.sqrt(sum(x * x for x in chunk) / len(chunk)) if chunk else 0.0)
+    loud = sorted(rms)[int(0.9 * (len(rms) - 1))] if rms else 0.0
+    if loud <= 0:
+        return "0" * length
+    return "".join(
+        "2" if r >= MOUTH_WIDE * loud else "1" if r >= MOUTH_OPEN * loud else "0" for r in rms
+    )
+
+
+def mouth_supplied(levels: str, source_fps: int, length: int, fps: int) -> str:
+    """A project's levels resampled to ``fps`` and fitted to ``length`` frames."""
+    out = []
+    for k in range(length):
+        index = int(k * source_fps / fps)
+        out.append(levels[index] if index < len(levels) else "0")
+    return "".join(out)
+
+
+def style_tolerance(style: str, director: Path | None = None) -> float:
+    """The plan's style's total-length tolerance, else the default.
+
+    A style of the director (``knowledge/styles/<style>.yaml``) may carry a rule with
+    primitive ``total_length`` and ``params.tolerance``; that share is used here too.
+    """
+    path = plan_mod.director_root(director) / "knowledge" / "styles" / f"{style}.yaml"
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return TOLERANCE
+    rules = doc.get("rules") if isinstance(doc, dict) else None
+    for rule in (rules or {}).values():
+        if isinstance(rule, dict) and rule.get("primitive") == "total_length":
+            value = (rule.get("params") or {}).get("tolerance")
+            if isinstance(value, int | float) and value >= 0:
+                return float(value)
+    return TOLERANCE
+
+
+def pick_profile(plan: Plan, assets: Assets, name: str | None = None) -> tuple[str, dict[str, Any]]:
+    """The named profile, else the first (by name) of the plan's aspect."""
+    profiles: dict[str, dict[str, Any]] = assets.doc["profiles"]
+    if name is not None:
+        if name not in profiles:
+            raise TimingError([f"plan: profile {name!r} not in the assets"])
+        return name, profiles[name]
+    aspect = plan.doc["format"]["aspect"]
+    for key in sorted(profiles):
+        if profiles[key]["aspect"] == aspect:
+            return key, profiles[key]
+    raise TimingError([f"plan: format.aspect: no profile of aspect {aspect} in the assets"])
+
+
+def build(
+    plan: Plan,
+    assets: Assets,
+    *,
+    profile: str | None = None,
+    tolerance: float | None = None,
+    director: Path | None = None,
+) -> dict[str, Any]:
+    """The resolved timeline (props JSON) for the engine. Raises TimingError.
+
+    Run after ``assembly check`` passed: every line, hero and sound is known to exist.
+    Paths stay relative to the assets YAML; the engine sees them through the staging dir.
+    """
+    profile_name, prof = pick_profile(plan, assets, profile)
+    fps: int = prof["fps"]
+    if tolerance is None:
+        tolerance = style_tolerance(plan.doc["style"], director)
+    voice = assets.by_id("voice")
+    sounds = assets.by_id("sounds")
+    audio_cache: dict[str, Audio] = {}
+    problems: list[str] = []
+    shots: list[dict[str, Any]] = []
+    retimed: list[dict[str, Any]] = []
+    cursor = 0
+    for shot in plan.shots:
+        where = f"shot {shot['id']!r}"
+        planned = round(shot["length_s"] * fps)
+        lines = []
+        offset = 0
+        for index, line_id in enumerate(shot.get("line_ids", [])):
+            line = voice[line_id]
+            if line_id not in audio_cache:
+                try:
+                    audio_cache[line_id] = read_wav(assets.resolve(line["audio"]))
+                except ValueError as err:
+                    problems.append(f"{where}: line {line_id!r}: {line['audio']}: {err}")
+                    continue
+            audio = audio_cache[line_id]
+            if index:
+                offset += frames(BREATH_S, fps)
+            length = frames(audio.seconds, fps)
+            if "mouth" in line:
+                mouth = mouth_supplied(line["mouth"]["levels"], line["mouth"]["fps"], length, fps)
+            else:
+                mouth = mouth_from_audio(audio, length, fps)
+            entry: dict[str, Any] = {
+                "id": line_id,
+                "who": line.get("who"),
+                "text": line["text"],
+                "audio": line["audio"],
+                "start": cursor + offset,
+                "frames": length,
+                "mouth": mouth,
+            }
+            if "words" in line:
+                entry["words"] = line["words"]
+            lines.append(entry)
+            offset += length
+        real = max(planned, offset + frames(TAIL_S, fps)) if lines else planned
+        if real != planned:
+            retimed.append(
+                {
+                    "shot_id": shot["id"],
+                    "planned_s": shot["length_s"],
+                    "real_s": round(real / fps, 3),
+                }
+            )
+        item: dict[str, Any] = {
+            "id": shot["id"],
+            "beat_id": shot["beat_id"],
+            "start": cursor,
+            "frames": real,
+            "planned_frames": planned,
+            **{key: shot[key] for key in ("size", "angle", "move", "frame", "action")},
+            "transition": shot.get("transition", "cut"),
+            "lines": lines,
+        }
+        if "sound" in shot:
+            sound = sounds[sound_id(shot["sound"])]
+            item["sound"] = {"id": sound["id"], "audio": sound["audio"], "start": cursor}
+        shots.append(item)
+        cursor += real
+    if problems:
+        raise TimingError(problems)
+
+    planned_total = plan.doc["length_s"]
+    real_total = cursor / fps
+    if abs(real_total - planned_total) > tolerance * planned_total:
+        worst = max(retimed, key=lambda r: r["real_s"] - r["planned_s"], default=None)
+        name = f"shot {worst['shot_id']!r}" if worst else "plan"
+        raise TimingError(
+            [
+                f"{name}: the voice makes the reel {real_total:.2f} s against the plan's "
+                f"{planned_total:g} s, beyond the {tolerance:.0%} tolerance"
+            ]
+        )
+    return {
+        "format": FORMAT,
+        "plan_id": plan.id,
+        "profile": profile_name,
+        "aspect": prof["aspect"],
+        "width": prof["width"],
+        "height": prof["height"],
+        "fps": fps,
+        "frames": cursor,
+        "seconds": round(real_total, 3),
+        "tolerance": tolerance,
+        "retimed": retimed,
+        "shots": shots,
+    }

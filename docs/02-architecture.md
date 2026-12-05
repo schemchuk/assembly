@@ -53,9 +53,12 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    timings; a sound is a file with a name. Every asset carries `source`, `licence`,
    `commercial` and `ai_generated`. Paths are relative to the YAML and must stay inside
    the project folder.
-4. **Voice drives timing** (ADR 004, his choice): a shot with lines lasts from its first
-   line's start to its last line's end plus the plan's tail; shots without lines keep the
-   plan's length. Every changed shot is listed in the record (`retimed`: planned and real
+4. **Voice drives timing** (ADR 004, his choice): a shot with lines plays them back to
+   back from its start (0.25 s breath between lines) and ends 0.25 s after the last one;
+   if that needs more than the plan gave, the shot is stretched, otherwise it keeps the
+   plan's length (the director's hold is never cut); shots without lines keep the
+   plan's length. Lengths are whole frames at the profile's fps. The tolerance comes from
+   a `total_length` rule in the plan's style in the director's clone, else 15%. Every changed shot is listed in the record (`retimed`: planned and real
    length). If the total leaves the plan's length by more than the tolerance in the plan's
    style (default 15%), the render fails naming the longest-stretched shot.
 5. **Capabilities, fail loudly** (ADR 005): the adapter declares the sizes, angles, moves
