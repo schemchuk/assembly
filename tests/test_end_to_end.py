@@ -161,6 +161,19 @@ def held_lock(project: Path, monkeypatch: pytest.MonkeyPatch, stack: ExitStack) 
     stack.enter_context(lock.render_lock())  # another render holds the machine
 
 
+def unreadable_video(project: Path, monkeypatch: pytest.MonkeyPatch, stack: ExitStack) -> None:
+    """The video is in place, then hashing it fails: the video goes again."""
+    original = record.sha256_files
+
+    def sha(paths: Any) -> str:
+        paths = list(paths)
+        if any(Path(p).suffix == ".mp4" for p in paths):
+            raise OSError("input/output error")
+        return original(paths)
+
+    monkeypatch.setattr(record, "sha256_files", sha)
+
+
 FAILURES = {
     "validate": broken_assets,
     "check": bad_move,
@@ -169,6 +182,7 @@ FAILURES = {
     "stage": raises(engine, "staged", OSError("no space left on device")),
     "render": raises(engine, "render", engine.EngineError("the browser crashed")),
     "hash": raises(render_mod, "publish", OSError("no space left on device")),
+    "hash-after-publish": unreadable_video,
 }
 
 
@@ -182,7 +196,7 @@ def test_every_stage_failure_leaves_a_valid_record(
         code, found, out = render(project, capsys)
     assert code == 1
     assert found["status"] == "failed" and found["release_blocked"] is True
-    assert {f["stage"] for f in found["failures"]} == {stage}
+    assert {f["stage"] for f in found["failures"]} == {stage.split("-")[0]}
     assert not out.exists()
     assert record.read(out) == found  # written, and valid against render/v1
 

@@ -23,7 +23,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -299,6 +299,8 @@ def stages(
                 publish(video, state.out)
                 state.output_hash = record_mod.sha256_files([state.out])
             except OSError as err:
+                with suppress(OSError):  # a failed run leaves no new video
+                    state.out.unlink(missing_ok=True)
                 raise Failed("hash", [str(err)]) from None
 
 
