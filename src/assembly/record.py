@@ -27,6 +27,9 @@ MAJOR = re.compile(r"^render/v(\d+)(?:\.\d+)?$")
 SUFFIX = ".render.json"
 # assets/v1 list key -> record kind ("voice line" reads well in a problem, "voice" in data).
 RECORD_KIND = {kind: name.split()[0] for kind, name in KINDS.items()}
+# The fields of one run, its time and its machine: two renders of the same plan and assets
+# agree on every other field, the output hash included (spec AC 2).
+RUN_FIELDS = ("render_id", "started_at", "finished_at", "wall_minutes", "machine")
 
 
 class RecordError(Exception):
@@ -59,6 +62,11 @@ def sha256_files(paths: Iterable[Path]) -> str:
             for chunk in iter(lambda: handle.read(1 << 20), b""):
                 digest.update(chunk)
     return digest.hexdigest()
+
+
+def stable(record: dict[str, Any]) -> dict[str, Any]:
+    """The record without its run fields: what the same inputs always render to."""
+    return {key: value for key, value in record.items() if key not in RUN_FIELDS}
 
 
 def new_render_id(now: datetime | None = None) -> str:

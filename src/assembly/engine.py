@@ -4,10 +4,11 @@ The engine is the Remotion project in ``engines/remotion/``, driven as a subproc
 props file. It sees the project's assets only through a staging dir in the system temp dir,
 outside both repos, holding read-only copies of the files this timeline uses (Remotion's
 static server refuses symlinks); the dir is removed after the render. The video is written
-inside the staging dir and only moved to the output when it is whole.
+inside the staging dir by `render.mjs` (same timeline, same bytes) and only moved to the
+output when it is whole.
 
-Nothing reaches the network at render time: the Remotion binary is called directly (no npx,
-no npm update check) and its headless browser was fetched by ``assembly setup``.
+Nothing reaches the network at render time: the engine's scripts run under Node directly
+(no npx, no npm update check) and its headless browser was fetched by ``assembly setup``.
 """
 
 from __future__ import annotations
@@ -33,7 +34,13 @@ ENGINE_DIR = Path(__file__).resolve().parents[2] / "engines" / "remotion"
 NAME = "remotion-2d"
 COMPOSITION = "Reel"
 # Inputs of the engine besides `src/`: a dependency bump changes the picture too.
-ENGINE_FILES = ("package.json", "package-lock.json", "remotion.config.ts", "tsconfig.json")
+ENGINE_FILES = (
+    "package.json",
+    "package-lock.json",
+    "remotion.config.ts",
+    "tsconfig.json",
+    "render.mjs",
+)
 SETUP_TIMEOUT_S = 15 * 60
 KILL_GRACE_S = 3.0
 LOG_TAIL = 15  # lines of the engine's output kept in a failure reason
@@ -121,6 +128,14 @@ class Staging:
         return self.root / "video.mp4"
 
     @property
+    def audio(self) -> Path:
+        return self.root / "audio.wav"
+
+    @property
+    def job(self) -> Path:
+        return self.root / "render.json"
+
+    @property
     def log(self) -> Path:
         return self.root / "engine.log"
 
@@ -160,20 +175,17 @@ def staged(timeline: dict[str, Any], assets: Assets) -> Iterator[Staging]:
 
 
 def render_command(staging: Staging, engine_dir: Path = ENGINE_DIR) -> list[str]:
-    return [
-        str(remotion_bin(engine_dir)),
-        "render",
-        COMPOSITION,
-        str(staging.video),
-        f"--props={staging.props}",
-        f"--public-dir={staging.public}",
-        "--codec=h264",
-        "--pixel-format=yuv420p",
-        "--audio-codec=aac",
-        "--sample-rate=48000",
-        "--enforce-audio-track",  # a silent reel still carries a track as long as the video
-        "--log=warn",
-    ]
+    """The engine's render: `render.mjs` with a job naming the staged files. It renders the
+    audio to WAV and streams PNG frames into ffmpeg with fixed settings, so the same
+    timeline gives the same bytes (architecture part 10)."""
+    job = {
+        "props": str(staging.props),
+        "public": str(staging.public),
+        "audio": str(staging.audio),
+        "out": str(staging.video),
+    }
+    staging.job.write_text(json.dumps(job), encoding="utf-8")
+    return ["node", str(engine_dir / "render.mjs"), str(staging.job)]
 
 
 def descendants(pid: int) -> list[int]:

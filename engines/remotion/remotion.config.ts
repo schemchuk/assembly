@@ -1,4 +1,4 @@
-// Studio settings. `assembly render` passes every render option on the command line.
+// Studio settings only: `assembly render` drives the engine through render.mjs.
 import { Config } from "@remotion/cli/config";
 
 Config.setVideoImageFormat("jpeg");
