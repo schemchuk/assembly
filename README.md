@@ -1,0 +1,49 @@
+# assembly
+
+The assembly step of a small AI video studio. It takes a checked **shot plan** (`shotplan/v1`,
+written by the [director](https://github.com/schemchuk/director)) and a project's own assets
+(heroes, scenes, voice lines, sounds) and renders the video shot by shot: shot sizes, camera
+moves, transitions, captions. One adapter per engine, shared by every project of the studio;
+the first engine is [Remotion](https://www.remotion.dev/) 2D.
+
+## Why
+
+A shot plan is stage and camera terms, no pixels. It only becomes a better video when
+something renders it shot by shot. Each project used to render from its own timeline with one
+fixed frame per scene; assembly does that step once, for all of them, and fails loudly with
+the shot id when a plan asks for something its engine cannot shoot, instead of quietly
+simplifying it.
+
+## How it works
+
+- **Contracts:** `assets/v1` (a project describes its heroes, scenes, voice and sounds as files
+  in its own folder, each with source, licence, commercial use and an AI flag) and `render/v1`
+  (a record next to every video, also on failure). The `shotplan/v1` schema stays the
+  director's.
+- **check:** plan x assets x engine capabilities, before any frame is drawn.
+- **render:** voice drives the timing, mouth levels come from the line audio, the Remotion
+  engine draws the frames; one render per machine, every stage under a timeout.
+- **Read only:** assets are read in place; assembly writes only the video and its record.
+
+Design: [docs/01-spec.md](docs/01-spec.md), [docs/02-architecture.md](docs/02-architecture.md),
+decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](docs/03-tasks.md).
+
+## Status
+
+Under construction: package, CLI and repo hygiene (T01). Next: the `assets/v1` contract (T02).
+
+## Develop
+
+```
+uv sync
+uv run assembly --version
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
+
+This repo holds craft only: no consumer's heroes, scenes, renders or anything personal. A test
+fails on media files outside `samples/` and `tests/golden/` and on known consumers' ids
+(`tests/hygiene_deny.txt`).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Third-party notes in [NOTICE](NOTICE).
