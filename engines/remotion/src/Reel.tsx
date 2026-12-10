@@ -12,7 +12,7 @@ import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
 import { actAt, turnsAt } from "./move";
 import { poseOf, speaking } from "./pose";
-import { spots } from "./stage";
+import { stageOf } from "./stage";
 import { look, span } from "./transition";
 import type { Shot, Timeline } from "./types";
 
@@ -31,8 +31,10 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
   const frame = shot.start + local; // absolute: blinks and sways run on across cuts
   const { scene, heroes, width, height, parallax } = timeline;
   const rigs = Object.fromEntries(Object.entries(heroes).map(([id, h]) => [id, h.rig]));
-  const placed = spots(shot.frame, rigs, width, height);
-  const view = camera(shot, placed, rigs, width, height, local, parallax);
+  const stage = stageOf(shot, rigs, width, height);
+  const placed = stage.at(frame); // where each hero stands now: a crossing hero is on its way
+  // The camera frames the stage with a crossing hero half way, its head whole at both ends.
+  const view = camera(shot, stage.mid, rigs, width, height, local, parallax, stage.reach);
   const order = [...placed.entries()]
     .filter(([who]) => !view.hidden.has(who))
     .sort((a, b) => a[1].z - b[1].z);
@@ -84,6 +86,7 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
                 // A moving hero's idle head sway stops: the movement owns its parts.
                 pose={act && !line ? { ...pose, head: 0 } : pose}
                 move={act && movement ? turnsAt(movement, frame - act.start) : null}
+                flip={spot.flip}
                 style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
               />
             );

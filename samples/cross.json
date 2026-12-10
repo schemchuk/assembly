@@ -1,0 +1,47 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-cross-001",
+  "script_id": "cross-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-10T12:00:00Z",
+  "length_s": 4,
+  "format": {
+    "aspect": "9:16"
+  },
+  "shots": [
+    {
+      "id": "c1",
+      "beat_id": "b1",
+      "start_s": 0,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "left"
+        }
+      ],
+      "action": "The walker crosses from left to right.",
+      "transition": "cut"
+    },
+    {
+      "id": "c2",
+      "beat_id": "b2",
+      "start_s": 2,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "right"
+        }
+      ],
+      "action": "The walker crosses back, from right to left.",
+      "transition": "end"
+    }
+  ]
+}

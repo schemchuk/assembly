@@ -10,7 +10,7 @@ start, middle and end of each move shot; ``walk.json`` has a rig walking in plac
 four phases of ``walk`` and the fifth frame, which equals the first; ``transitions.json``
 has one shot per transition (T09), and ``transition_frames`` names each join mid-way and the
 captions, line and word; ``layers.json`` has a layered scene under ``push_in`` and ``truck``
-(T15).
+(T15); ``cross.json`` has a rig crossing the frame left to right and back (T14).
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -48,8 +48,10 @@ CAMERA = SAMPLES / "camera.json"
 TRANSITIONS = SAMPLES / "transitions.json"
 WALK = SAMPLES / "walk.json"
 LAYERS = SAMPLES / "layers.json"
+CROSS = SAMPLES / "cross.json"
 LAYER_ASSETS = SAMPLES / "assets-layers.yaml"  # the assets of the layered plan (T15)
 RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
+CROSS_ASSETS = SAMPLES / "assets-cross.yaml"  # the assets of the crossing plan (T14)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -105,6 +107,8 @@ def sample_timeline(
     default = (
         RIG_ASSETS
         if plan_path == WALK
+        else CROSS_ASSETS
+        if plan_path == CROSS
         else LAYER_ASSETS
         if plan_path == LAYERS
         else SAMPLES / "assets.yaml"
@@ -176,12 +180,24 @@ def layers_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return out
 
 
+def cross_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the crossing plan: ``cross-<shot>-start|mid|end`` (the first frame, half
+    way, the last: the hero stands at ``from``, half way across, and at ``to``)."""
+    out: dict[str, int] = {}
+    for shot in timeline["shots"]:
+        out[f"cross-{shot['id']}-start"] = shot["start"]
+        out[f"cross-{shot['id']}-mid"] = shot["start"] + (shot["frames"] - 1) // 2
+        out[f"cross-{shot['id']}-end"] = shot["start"] + shot["frames"] - 1
+    return out
+
+
 PLANS = {
     "plan": PLAN,
     "camera": CAMERA,
     "transitions": TRANSITIONS,
     "walk": WALK,
     "layers": LAYERS,
+    "cross": CROSS,
 }
 
 
@@ -194,6 +210,8 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return walk_frames(timeline)
     if plan_path == LAYERS:
         return layers_frames(timeline)
+    if plan_path == CROSS:
+        return cross_frames(timeline)
     return FRAMES
 
 

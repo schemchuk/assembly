@@ -8,7 +8,9 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   `heroes/rig-human.svg`, `scenes/layers/`; PR #32). **T13 done** (movement interpreter `engines/remotion/src/move.ts`, assets
   `acts`, `walk` in capabilities, check names a movement a hero cannot play; golden `walk-1`..`walk-5`;
   PR #33). **T15 done** (layered scenes: profile `parallax`,
-  `camera.layer(depth)`, golden `layers-*`; PR #34). **Next step: T14**; T16-T18 after. T18 needs the
+  `camera.layer(depth)`, golden `layers-*`; PR #34). **T14 done** (acts `from`/`to`: a hero crosses
+  the frame, eased, head kept whole; record `render/v1.2` `acts`; golden `cross-*`; PR #35).
+  **Next step: T16**, T17; T18 after. T18 needs the
   consumer's pilot (Hivewood T43).
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11; cycle 2 `G01`-`G07`).
 - **Cycle 2 (2026-12-10):** generated sound effects and music through ElevenLabs (issue #15;
