@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <!-- Generic sample layer: sky (far). Made for this repo, CC0-1.0. -->
+  <rect width="1080" height="1920" fill="#bfe3f2"/>
+  <circle cx="820" cy="360" r="90" fill="#fff6c2"/>
+</svg>
