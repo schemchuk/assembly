@@ -278,6 +278,21 @@ def to_wav(made: Made) -> bytes:
         return out.read_bytes()
 
 
+def trim_wav(data: bytes, seconds: float) -> bytes:
+    """The WAV cut to ``seconds`` when it is longer (an mp3 decode adds a few ms of padding);
+    a shorter one is returned as it is."""
+    with wave.open(io.BytesIO(data)) as src:
+        keep = round(seconds * src.getframerate())
+        if src.getnframes() <= keep:
+            return data
+        params, body = src.getparams(), src.readframes(keep)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as dst:
+        dst.setparams(params)
+        dst.writeframes(body)
+    return out.getvalue()
+
+
 def save(
     made: Made,
     *,
@@ -286,12 +301,16 @@ def save(
     prompt: str,
     wav_path: Path,
     now: datetime | None = None,
+    fit_s: float | None = None,
 ) -> Path:
     """Write the WAV and its sidecar at ``wav_path``; on any failure neither is left behind.
-    ``kind`` is ``sound`` or ``music``. Returns the sidecar's path."""
+    ``kind`` is ``sound`` or ``music``; ``fit_s`` cuts a longer file to that length.
+    Returns the sidecar's path."""
     wav_path = Path(wav_path)
     wav_path.parent.mkdir(parents=True, exist_ok=True)
     data = to_wav(made)
+    if fit_s is not None:
+        data = trim_wav(data, fit_s)
     with wave.open(io.BytesIO(data)) as check:  # also proves it is readable PCM
         if check.getsampwidth() != 2:
             raise GenerationError("the WAV is not 16-bit PCM")

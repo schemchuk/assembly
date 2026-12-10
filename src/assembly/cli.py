@@ -1,5 +1,5 @@
 """The `assembly` command line. Subcommands arrive with their tasks: `record` (T03), `check`
-and `capabilities` (T04), `render` and `setup` (T06), `sfx` (G04)."""
+and `capabilities` (T04), `render` and `setup` (T06), `sfx` (G04), `music` (G05)."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from assembly import __version__, assets, engine, plan, sfx
+from assembly import __version__, assets, engine, music, plan, sfx
 from assembly import record as render_record
 from assembly import render as render_mod
 from assembly.capabilities import ADAPTERS, DEFAULT
@@ -86,6 +86,27 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="FILE",
         help="a sound list (YAML `sounds:` of id, prompt, duration, loop): make each missing one",
+    )
+
+    mus = commands.add_parser(
+        "music", help="make the video's music bed with ElevenLabs once, keep it by its id"
+    )
+    mus.add_argument("--plan", type=Path, required=True, help="the shotplan the bed is for")
+    mus.add_argument(
+        "--assets", type=Path, required=True, help="the assets YAML (its folder holds .env)"
+    )
+    mus.add_argument("--brief", required=True, help="the mood and tempo of the bed")
+    mus.add_argument(
+        "--id", default=music.DEFAULT_ID, help=f"the bed's id (default: {music.DEFAULT_ID})"
+    )
+    mus.add_argument(
+        "--vocals", action="store_true", help="allow vocals (the bed is instrumental by default)"
+    )
+    mus.add_argument("--force", action="store_true", help="make it again, replacing the files")
+    mus.add_argument(
+        "--director",
+        type=Path,
+        help=f"the director's clone (default: ${plan.DIRECTOR_ENV} or {plan.DEFAULT_DIRECTOR})",
     )
 
     commands.add_parser("setup", help="install the engine (npm ci) and its headless browser")
@@ -193,6 +214,23 @@ def cmd_sfx(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_music(args: argparse.Namespace) -> int:
+    try:
+        length_ms = music.timeline_length_ms(args.plan, args.assets, args.director)
+        request = music.Request(args.id, args.brief, length_ms, not args.vocals)
+        outcome = music.make(args.assets.parent, request, force=args.force)
+    except music.MusicError as err:
+        print(f"assembly music: {err}", file=sys.stderr)
+        return 1
+    print(
+        f"assembly music: {request.id}: {'reused' if outcome.reused else 'made'} "
+        f"({length_ms / 1000:g} s)",
+        file=sys.stderr,
+    )
+    print(yaml.safe_dump({"music": [outcome.entry]}, sort_keys=False, allow_unicode=True), end="")
+    return 0
+
+
 def cmd_setup() -> int:
     try:
         engine.setup()
@@ -225,6 +263,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_render(args)
     if args.command == "sfx":
         return cmd_sfx(args)
+    if args.command == "music":
+        return cmd_music(args)
     if args.command == "setup":
         return cmd_setup()
     if args.command == "capabilities":
