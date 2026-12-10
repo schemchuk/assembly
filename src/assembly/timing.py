@@ -57,6 +57,7 @@ MOUTH_WIDE = 0.85  # ... and that opens it wide
 TRANSITION_HALF_S = {"dissolve": 0.25, "whip": 0.15, "fade": 0.3}
 CAPTIONS = "line"  # the profile default
 CAPTIONS_AT = "top"  # the profile default: the upper safe band
+PARALLAX = 0.5  # the profile default: the far layer moves half as far as the heroes
 
 
 class TimingError(Exception):
@@ -274,6 +275,7 @@ def build(
         "shots": shots,
         "captions": captions(shots, prof.get("captions", CAPTIONS), fps),
         "captions_at": prof.get("captions_at", CAPTIONS_AT),
+        "parallax": prof.get("parallax", PARALLAX),
         "audio": audio_track(shots),
     }
 

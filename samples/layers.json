@@ -1,0 +1,47 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-layers-001",
+  "script_id": "layers-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-10T12:00:00Z",
+  "length_s": 4,
+  "format": {
+    "aspect": "9:16"
+  },
+  "shots": [
+    {
+      "id": "l1",
+      "beat_id": "b1",
+      "start_s": 0,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "push_in",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker stands before layered scenery; the camera does a push_in.",
+      "transition": "cut"
+    },
+    {
+      "id": "l2",
+      "beat_id": "b2",
+      "start_s": 2,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "truck",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker stands before layered scenery; the camera does a truck.",
+      "transition": "end"
+    }
+  ]
+}

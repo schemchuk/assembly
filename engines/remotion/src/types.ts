@@ -93,11 +93,12 @@ export type Timeline = {
   height: number;
   fps: number;
   frames: number;
-  scene: { id: string; image: string } | null;
+  scene: { id: string; image: string; layers?: { image: string; depth: number }[] } | null;
   heroes: Record<string, HeroAsset>;
   shots: Shot[];
   captions: Caption[];
   captions_at: "top" | "bottom";
+  parallax: number;
   audio: Cue[];
   music?: Bed;
 };

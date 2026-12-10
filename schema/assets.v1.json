@@ -98,6 +98,12 @@
           "description": "Where captions sit, inside the frame's safe area: top (the upper band, clear of faces and of a phone's controls, the default) or bottom (just above the controls). Added in assets/v1.3.",
           "type": "string",
           "enum": ["top", "bottom"]
+        },
+        "parallax": {
+          "description": "How far a layered scene's layers part under a camera move (truck, dolly, push_in, pull_out): the far layer (depth 1) moves this share less than the heroes, a near layer (depth 0) moves with them. 0 turns parallax off; default 0.5. A scene without layers is unchanged. Added in assets/v1.5.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
