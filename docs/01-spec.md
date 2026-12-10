@@ -107,13 +107,15 @@ and is shared by every project of the studio, so an improvement in rendering hel
 
 ## Non-goals
 
-- Writing or editing words (lines, subtitles, titles), voice, music or covers.
+- Writing or editing words (lines, subtitles, titles), voice, covers; composing music
+  itself (cycle 2 only asks a generator for a bed from a project's brief, F7-F8).
 - Choosing format, style, title or cover; direction itself (the director's job).
 - Publishing or calling any platform (postpilot's job); sending messages (the projects'
   bots).
 - Reading the brain; keeping heroes or copying assets.
 - In v1 code: 16:9 long narrated renders, stills and clips, 3D, paid engines, generation
-  (TTS, music, image to video). They come next, in that order.
+  (TTS, music, image to video). They come next, in that order. Cycle 2 (below) takes
+  generated sound effects and music; TTS and image to video stay later.
 
 ## Constraints
 
@@ -126,6 +128,65 @@ and is shared by every project of the studio, so an improvement in rendering hel
 - Public repo: craft only.
 - Hivewood keeps its own renderer as a fallback until reel 002 ships through assembly
   without failures; retiring it is Hivewood's task, in Hivewood's window.
+
+## Cycle 2: generated sound and music (2026-12-10, issue #15)
+
+Status: approved 2026-12-10 (his "так", gate 2 of cycle 2). Source: interview round 3.
+Engine and vendor: ElevenLabs, on the paid plan he took on 2026-12-10.
+
+### F7. Sound effects
+
+- `assembly sfx` turns a prompt (the plan's `sound` text or a consumer's sound list) into a
+  WAV in the consumer's assets folder, with duration and loop options.
+- A sound once made is kept and reused by its id, never generated twice.
+- Hivewood's nine sounds, synthesized in its code today, become generated files.
+
+### F8. Music
+
+- `assembly music` makes one instrumental bed per video from a brief (mood, tempo, length
+  equal to the video), with optional cue points by beat.
+- The bed is ducked under the voice by assembly in the audio track. The plan does not
+  name music; the director's `shotplan` changes only through a PR in its repo, and only if
+  one bed is not enough.
+
+### F9. Provenance, cost, failure
+
+- `assets/v1.4` has a `music` entry (file, gain, ducking, start, end). Every generated file
+  records source `elevenlabs`, model, prompt, account plan, date, licence and
+  `ai_generated: true`; the flag is never dropped.
+- The API key lives only in the consumer's `.env`; credits used per render go into the
+  render record (cost accounting).
+- A failed generation never fails a render: it falls back to the consumer's own sounds and
+  no music, and the record names the fallback and the reason. This is the one named
+  exception to F3's "never simplify", and it is always visible.
+- Tests and CI use recorded fixtures only and never call the API.
+
+### Acceptance criteria (cycle 2)
+
+10. `assembly sfx` makes a WAV from a prompt with the given duration and loop option; the
+    same id the second time reuses the file and makes no call.
+11. `assembly music` makes a bed of the video's length; the render ducks it under the voice
+    and the output audio is as long as the video.
+12. Every generated file is in the record with source, model, prompt, plan, date, licence
+    and `ai_generated: true`; the check refuses a generated file without them.
+13. Credits used per render are in the record; the key is read only from the consumer's
+    `.env` and appears in no record, log or repo file.
+14. With generation forced to fail, the render still succeeds with the consumer's own
+    sounds and no music, and the record names the fallback.
+15. A Hivewood reel renders with its nine sounds made by `assembly sfx` and a music bed
+    under the voice, and the daily release runs on time.
+16. The test suite and CI make no network call to ElevenLabs.
+
+### Constraints (cycle 2)
+
+- Vendored skills: only `sound-effects` and `music` of `elevenlabs/skills` (MIT), pinned to
+  a commit, after the usual safety check. No voice cloning, no dubbing, no cloned real
+  voices.
+- Read the plan's terms for commercial use and record it before writing the licence field.
+- Credits are limited on the Starter plan: no bulk generation; a sound is made once.
+- Public repo: craft only; no generated media, prompts of a project or key in it.
+- Issue #16 (Hivewood's drawn art: rigs, layered locations, times of day) is not in this
+  cycle; the rig and layer formats keep room for it.
 
 ## Open for gate 3 (architecture)
 
