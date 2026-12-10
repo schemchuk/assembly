@@ -11,6 +11,8 @@ Generic assets made for this repo for the golden frames (ADR 009), all CC0-1.0:
   human rig with hip and knee points and a `walk` as data, and a three-layer scene (T12).
 - `walk.json` (`shotplan/v1`): one shot where `assets-rig.yaml`'s `acts` make the rig walk
   in place; the four phases and the closing fifth are golden frames (T13).
+- `cross.json` (`shotplan/v1`) with `assets-cross.yaml`: the same rig crosses the frame left to
+  right and back (`acts` with `from`, `to`); start, middle and end are golden frames (T14).
 - `layers.json` (`shotplan/v1`) with `assets-layers.yaml` (`assets/v1.5`): a hero before the
   three-layer scene under `push_in` and `truck`, profile `parallax: 0.5` (T15).
 - `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.2`, captions word by word; line

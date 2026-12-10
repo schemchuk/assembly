@@ -183,7 +183,7 @@
       }
     },
     "act": {
-      "description": "Hero `hero` plays movement `move` in shot `shot`, from `at` seconds into the shot for `length` seconds (default: to the end of the shot). A movement runs its own cycle over and over (a looping one) or once and holds its last phase.",
+      "description": "Hero `hero` plays movement `move` in shot `shot`, from `at` seconds into the shot for `length` seconds (default: to the end of the shot). A movement runs its own cycle over and over (a looping one) or once and holds its last phase. With `from` and `to` (the plan's `where` words) the hero also crosses the frame over the entry's length, eased, standing at `from` before and at `to` after it (assets/v1.5, T14).",
       "type": "object",
       "additionalProperties": false,
       "required": ["hero", "move", "shot"],
@@ -192,8 +192,15 @@
         "move": { "$ref": "#/$defs/id" },
         "shot": { "$ref": "#/$defs/id" },
         "at": { "$ref": "#/$defs/seconds" },
-        "length": { "type": "number", "exclusiveMinimum": 0 }
-      }
+        "length": { "type": "number", "exclusiveMinimum": 0 },
+        "from": { "$ref": "#/$defs/crossing_where" },
+        "to": { "$ref": "#/$defs/crossing_where" }
+      },
+      "dependentRequired": { "from": ["to"], "to": ["from"] }
+    },
+    "crossing_where": {
+      "description": "A `where` word of the plan a hero crosses the frame from or to (T14). Both words or neither.",
+      "enum": ["left", "center", "right", "foreground", "background"]
     },
     "movement": {
       "description": "A movement as data (assets/v1.5): `cycle` frames, a few `phases` the render blends one into the next; a looping movement blends its last phase into its first. A phase turns parts, by part id, in degrees around their pivot, and may give `lift` (viewBox units, the whole figure goes up) and `sway` (degrees, the whole figure leans around its feet).",

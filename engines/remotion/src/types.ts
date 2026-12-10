@@ -75,8 +75,16 @@ export type Movement = {
   phases: Record<string, number>[];
 };
 
-// A hero plays a movement over these absolute frames of a shot.
-export type Act = { who: string; move: string; start: number; frames: number };
+// A hero plays a movement over these absolute frames of a shot. With `from` and `to` (plan
+// `where` words) it crosses the frame over them: it stands at `from` before, at `to` after.
+export type Act = {
+  who: string;
+  move: string;
+  start: number;
+  frames: number;
+  from?: Exclude<Where, "off_screen">;
+  to?: Exclude<Where, "off_screen">;
+};
 
 export type HeroAsset = {
   svg: string;

@@ -22,7 +22,7 @@ from jsonschema import Draft202012Validator
 from assembly.assets import KINDS, Assets
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
-CONTRACT = "render/v1.1"
+CONTRACT = "render/v1.2"
 MAJOR = re.compile(r"^render/v(\d+)(?:\.\d+)?$")
 SUFFIX = ".render.json"
 # assets/v1 list key -> record kind ("voice line" reads well in a problem, "voice" in data).
@@ -112,6 +112,13 @@ def asset_entries(assets: Assets) -> list[dict[str, Any]]:
                 }
             )
     return entries
+
+
+def act_entries(assets: Assets) -> list[dict[str, Any]]:
+    """Every movement the assets make a hero play (assets/v1.5 ``acts``), with the crossing
+    (``from``, ``to``) when it has one, in the assets' order."""
+    keys = ("hero", "move", "shot", "from", "to")
+    return [{key: act[key] for key in keys if key in act} for act in assets.items("acts")]
 
 
 def problems(record: Any) -> list[str]:

@@ -114,6 +114,7 @@ class Run:
     project: str = "unknown"
     plan_doc: dict[str, Any] | None = None
     assets: list[dict[str, Any]] = field(default_factory=list)
+    acts: list[dict[str, Any]] = field(default_factory=list)
     engine: dict[str, Any] = field(
         default_factory=lambda: {"name": engine.NAME, "version": "unknown", "hash": None}
     )
@@ -174,6 +175,7 @@ class Run:
             "plan": self.plan_ref,
             "contracts": self.contracts,
             "assets": self.assets,
+            "acts": self.acts,
             "engine": self.engine,
             "assembly_version": __version__,
             "output": self.output(),
@@ -260,6 +262,7 @@ def with_acts(shot: dict[str, Any], found: assets_mod.Assets, fps: int) -> dict[
         if start < end:
             acts.append(
                 {"who": act["hero"], "move": act["move"], "start": start, "frames": end - start}
+                | {key: act[key] for key in ("from", "to") if key in act}
             )
     return {**shot, "acts": acts} if acts else shot
 
@@ -301,6 +304,7 @@ def stages(
         assert found_plan is not None and found_assets is not None
         chosen = pick_scene(found_assets, scene)
         state.assets = record_mod.asset_entries(found_assets)
+        state.acts = record_mod.act_entries(found_assets)
         state.engine["version"] = engine.version()
         state.engine["hash"] = engine.engine_hash()
 

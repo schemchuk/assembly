@@ -256,7 +256,9 @@ Source: spec cycle 3 (F9-F12), ADR 014.
   `Hero` turns each part by `rig.points[part].pivot` (head and arms keep neck, front, back).
   A moving hero's idle head sway stops; a line's gesture still plays under it.
 - **Crossing the frame:** the entry's `from` and `to` are the plan's `where` words;
-  position is an eased interpolation over the entry's length; the movement plays on top.
+  position is an eased interpolation over the entry's length; the movement plays on top (T14:
+  `stage.ts` `stageOf`; the camera frames the hero half way and keeps its head whole at both
+  ends; a leftward crossing is drawn mirrored; the record lists the entries, `render/v1.2`).
 - **Layers:** each layer is one file on the frame canvas; the scene stacks them far to
   near; a camera move offsets layer k by `strength * depth_k`, with `parallax` a profile
   number (default small, 0 turns it off). No layers: the still, as today.

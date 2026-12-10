@@ -254,6 +254,14 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   hero without legs asked to walk is refused by name before the render.
 
 ## T14 — A hero crosses the frame
+- **Done** (2026-12-10, `feat/T14-cross-frame`). Shape: an `acts` entry may carry `from` and
+  `to`, two `where` words (both or neither; `off_screen` is not one); the hero stands at `from`
+  before the act, moves with an eased step (slow in, slow out) over its frames, stands at `to`
+  after; a leftward crossing draws the hero mirrored. The camera frames the stage with the hero
+  half way and steps back until its whole head is in frame at both ends (headroom as before).
+  The record (`render/v1.2`) lists the entries as `acts`. Golden: `cross-c1-*` (left to right)
+  and `cross-c2-*` (right to left), `start|mid|end` (`samples/cross.json`,
+  `assets-cross.yaml`); cycle 1-3 golden frames unchanged.
 - Depends on: T13. The assets entry with `from`, `to`, start and length; eased position
   while the movement plays; the framing rules (head room, whole head) hold during the move.
 - **Accept:** a golden clip frame set of a hero walking from `left` to `right`; the record

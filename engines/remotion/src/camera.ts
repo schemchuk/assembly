@@ -150,6 +150,11 @@ const subjectOf = (shot: Shot, placed: Map<string, Spot>): string | null => {
   return shot.frame.find((m) => placed.has(m.who))?.who ?? null;
 };
 
+// Every place a hero stands in the shot (a crossing hero has its two ends), by hero id.
+type Reach = Map<string, Spot[]>;
+const placesOf = (id: string, placed: Map<string, Spot>, reach?: Reach): Spot[] =>
+  reach?.get(id) ?? [placed.get(id) as Spot];
+
 type Base = { x: number; y: number; scale: number; dx: number; dy: number; rot: number };
 
 // The head of a hero in stage px: from the top of its box down to the neck, the rig's
@@ -160,7 +165,7 @@ const headOf = (spot: Spot, rig: Rig | undefined): Box => {
   const [nx, ny] = rig ? rig.neck : [0.5, 0.4];
   const high = (ny / vh) * spot.height;
   const wide = rig?.head_width ? (rig.head_width / vw) * spot.width : high * HEAD_WIDTH;
-  const cx = spot.x + (nx / vw) * spot.width;
+  const cx = spot.x + ((spot.flip ? vw - nx : nx) / vw) * spot.width;
   return { x: cx - wide / 2, y: spot.y, width: wide, height: high };
 };
 
@@ -202,13 +207,14 @@ const base = (
   rigs: Record<string, Rig>,
   width: number,
   height: number,
+  reach?: Reach,
 ): Base => {
   const who = subjectOf(shot, placed);
   const still: Base = { x: width / 2, y: height / 2, scale: 1, dx: 0, dy: 0, rot: 0 };
   if (shot.size === "extreme_wide" || who === null) return angled(shot, still, null, placed, width);
   const spot = placed.get(who) as Spot;
   if (shot.size === "wide") {
-    const group = union([...placed.values()]);
+    const group = union(reach ? [...reach.values()].flat() : [...placed.values()]);
     const tallest = Math.max(...[...placed.values()].map((s) => s.height));
     const scale = Math.min(height / (2.2 * tallest), width / (1.15 * group.width));
     const view = { ...still, x: group.x + group.width / 2, y: group.y + group.height / 2, scale };
@@ -265,8 +271,9 @@ export const camera = (
   height: number,
   local: number, // frame within the shot
   parallax = PARALLAX_DEFAULT, // the profile's number: how far the far layer lags the heroes
+  reach?: Reach, // a crossing hero's ends (stage.ts `stageOf`): its head stays whole at both
 ): Camera => {
-  const b = base(shot, placed, rigs, width, height);
+  const b = base(shot, placed, rigs, width, height, reach);
   const side = b.x <= width / 2 ? 1 : -1;
   const at = (i: number) => motion(shot.move, i, shot.frames, shot.id, side);
   const path = Array.from({ length: Math.max(1, shot.frames) }, (_, i) => at(i));
@@ -301,7 +308,7 @@ export const camera = (
     // top on every frame, zoom included; the stage edge still wins.
     let y1 = yMax;
     if (keepsHead) {
-      const top = (placed.get(who) as Spot).y;
+      const top = Math.min(...placesOf(who, placed, reach).map((p) => p.y));
       for (const m of path) {
         y1 = Math.min(y1, top - (b.dy + m.dy) * vh + ((0.5 - HEADROOM) * height) / (scale * m.zoom));
       }
@@ -322,8 +329,9 @@ export const camera = (
   // The camera steps back until the subject's whole head stays in frame (a push-in on a
   // close shot would otherwise end inside the hat), never past the stage edge.
   if (keepsHead) {
-    const head = headOf(placed.get(who) as Spot, rigs[who]);
-    while (f.scale > floor && !judged.every((m) => whole(head, f.heroesAt(m), width, height))) {
+    const heads = placesOf(who, placed, reach).map((p) => headOf(p, rigs[who]));
+    const seen = (m: Motion) => heads.every((head) => whole(head, f.heroesAt(m), width, height));
+    while (f.scale > floor && !judged.every(seen)) {
       f = fit(Math.max(floor, f.scale * 0.97));
     }
   }
@@ -336,8 +344,8 @@ export const camera = (
     [...placed.entries()]
       .filter(([id, spot]) => {
         if (keep.has(id)) return false;
-        const head = headOf(spot, rigs[id]);
-        return !judged.every((m) => whole(head, heroesAt(m), width, height));
+        const heads = placesOf(id, placed, reach).map((p) => headOf(p, rigs[id]));
+        return !judged.every((m) => heads.every((head) => whole(head, heroesAt(m), width, height)));
       })
       .map(([id]) => id),
   );
@@ -384,6 +392,7 @@ export const cutHeads = (
   rigs: Record<string, Rig>,
   width: number,
   height: number,
+  reach?: Reach,
 ): { who: string; frame: number }[] => {
   const who = subjectOf(shot, placed);
   const allowed = new Set<string>();
@@ -396,12 +405,12 @@ export const cutHeads = (
   const first = shot.move === "whip_pan" ? Math.ceil(WHIP[1] * (frames - 1)) : 0;
   const out: { who: string; frame: number }[] = [];
   const views = Array.from({ length: frames - first }, (_, i) =>
-    camera(shot, placed, rigs, width, height, first + i),
+    camera(shot, placed, rigs, width, height, first + i, undefined, reach),
   );
-  for (const [id, spot] of placed) {
+  for (const id of placed.keys()) {
     if (allowed.has(id) || views[0].hidden.has(id)) continue;
-    const head = headOf(spot, rigs[id]);
-    const bad = views.findIndex((v) => !whole(head, v.heroes, width, height));
+    const heads = placesOf(id, placed, reach).map((p) => headOf(p, rigs[id]));
+    const bad = views.findIndex((v) => !heads.every((head) => whole(head, v.heroes, width, height)));
     if (bad >= 0) out.push({ who: id, frame: first + bad });
   }
   return out;

@@ -76,8 +76,9 @@ export const Hero: React.FC<{
   rig: Rig;
   pose: Pose;
   move?: Turns | null;
+  flip?: boolean; // mirrored: the hero walks leftwards
   style: React.CSSProperties;
-}> = ({ svg, rig, pose, move = null, style }) => {
+}> = ({ svg, rig, pose, move = null, flip = false, style }) => {
   const markup = useSvg(svg);
   const instance = useId(); // the same SVG may stand twice in one frame
   const scope = `[data-hero="${instance}"]`;
@@ -88,7 +89,9 @@ export const Hero: React.FC<{
       data-hero={instance}
       style={{
         position: "absolute",
-        transform: `translateY(${-lift}%)${sway ? ` rotate(${sway.toFixed(2)}deg)` : ""}`,
+        transform:
+          `translateY(${-lift}%)${sway ? ` rotate(${sway.toFixed(2)}deg)` : ""}` +
+          (flip ? " scaleX(-1)" : ""),
         transformOrigin: "50% 100%", // the feet
         ...style,
       }}

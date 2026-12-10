@@ -63,6 +63,11 @@
       "type": "array",
       "items": { "$ref": "#/$defs/asset" }
     },
+    "acts": {
+      "description": "Each movement a hero played, and the crossing of the frame (`from`, `to`: the plan's `where` words) when it had one. Added in render/v1.2; absent from older records.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/act" }
+    },
     "engine": {
       "description": "The adapter that rendered. hash is the SHA-256 over the engine sources and lockfile; null before an engine exists or when the run failed before it.",
       "type": "object",
@@ -182,6 +187,18 @@
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "act": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hero", "move", "shot"],
+      "properties": {
+        "hero": { "$ref": "#/$defs/id" },
+        "move": { "$ref": "#/$defs/id" },
+        "shot": { "$ref": "#/$defs/id" },
+        "from": { "enum": ["left", "center", "right", "foreground", "background"] },
+        "to": { "enum": ["left", "center", "right", "foreground", "background"] }
+      }
+    },
     "asset": {
       "type": "object",
       "additionalProperties": false,

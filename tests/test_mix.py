@@ -244,7 +244,7 @@ def test_render_with_a_bed(project: Path, capsys: pytest.CaptureFixture[str]) ->
         ("music", "bed"),
     ]
     assert first["cost_credits"] == 135.5
-    assert first["contract"] == "render/v1.1" and first["cost_eur"] == 0
+    assert first["contract"] == "render/v1.2" and first["cost_eur"] == 0
     assert {a["kind"] for a in first["generated"]} <= {"sound", "music"}
     assert all(g["sha256"] and g["plan"] == "starter" and g["model"] for g in first["generated"])
 

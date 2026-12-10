@@ -1,9 +1,17 @@
-import type { Member, Rig, Where } from "./types";
+import type { Member, Rig, Shot, Where } from "./types";
 
 // Where a hero stands in the full frame, by `frame.where` of the plan. The camera
 // (`camera.ts`) then turns, crops and scales this stage.
 
-export type Spot = { x: number; y: number; width: number; height: number; z: number };
+// `flip`: the hero walks leftwards, so it is drawn mirrored (rigs face right).
+export type Spot = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  z: number;
+  flip?: boolean;
+};
 
 type Slot = { x: number; feet: number; scale: number; z: number };
 
@@ -19,29 +27,94 @@ const BASE_HEIGHT = 0.42; // of the frame height ...
 const BASE_WIDTH = 0.4; // ... unless the hero would be wider than this share of the width
 const SHARE = 0.8; // heroes in one slot stand this many box widths apart
 
+// A hero crossing the frame (T14): `t` is how far along, 0 at `from`, 1 at `to`.
+export type Crossing = {
+  from: Exclude<Where, "off_screen">;
+  to: Exclude<Where, "off_screen">;
+  t: number;
+};
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+// Slow in, slow out (the same step as `move.ts`; Node runs this file without a bundler).
+const ease = (t: number): number => t * t * (3 - 2 * t);
+
+// The slot a crossing hero stands in at `t`: x, feet and scale between the two words.
+const between = (c: Crossing): Slot => {
+  const a = SLOTS[c.from];
+  const b = SLOTS[c.to];
+  return {
+    x: lerp(a.x, b.x, c.t),
+    feet: lerp(a.feet, b.feet, c.t),
+    scale: lerp(a.scale, b.scale, c.t),
+    z: Math.max(a.z, b.z),
+  };
+};
+
 export const spots = (
   members: Member[],
   rigs: Record<string, Rig>,
   width: number,
   height: number,
+  crossing: Record<string, Crossing> = {},
 ): Map<string, Spot> => {
   const out = new Map<string, Spot>();
   const drawn = members.filter((m) => m.where !== "off_screen" && rigs[m.who]);
+  const standing = drawn.filter((m) => !crossing[m.who]);
   for (const member of drawn) {
-    const slot = SLOTS[member.where as keyof typeof SLOTS];
+    const cross = crossing[member.who];
+    const slot = cross ? between(cross) : SLOTS[member.where as keyof typeof SLOTS];
     const [vw, vh] = rigs[member.who].viewbox;
     const base = Math.min(BASE_HEIGHT * height, (BASE_WIDTH * width * vh) / vw);
     const h = base * slot.scale;
     const w = (h * vw) / vh;
-    const peers = drawn.filter((m) => m.where === member.where);
-    const shift = (peers.indexOf(member) - (peers.length - 1) / 2) * w * SHARE;
+    const peers = standing.filter((m) => m.where === member.where);
+    const shift = cross ? 0 : (peers.indexOf(member) - (peers.length - 1) / 2) * w * SHARE;
     out.set(member.who, {
       x: slot.x * width + shift - w / 2,
       y: slot.feet * height - h,
       width: w,
       height: h,
       z: slot.z,
+      ...(cross && SLOTS[cross.to].x < SLOTS[cross.from].x ? { flip: true } : {}),
     });
   }
   return out;
+};
+
+// How far along its crossing each hero of the shot is at an absolute frame: 0 at `from` until
+// the act starts, an eased step over its frames, 1 at `to` after it.
+const crossingsAt = (shot: Shot, frame: number, at?: number): Record<string, Crossing> => {
+  const out: Record<string, Crossing> = {};
+  for (const act of shot.acts ?? []) {
+    if (!act.from || !act.to || out[act.who]) continue;
+    const run = (frame - act.start) / Math.max(1, act.frames - 1);
+    out[act.who] = { from: act.from, to: act.to, t: at ?? ease(Math.min(1, Math.max(0, run))) };
+  }
+  return out;
+};
+
+// The stage of a shot: `at(frame)` where everyone stands then (what is drawn); `mid` with each
+// crossing hero half way, which the camera frames; `reach` every place a crossing hero stands
+// at its ends, so the framing keeps its whole head on every frame of the crossing (T14).
+export type Stage = {
+  at: (frame: number) => Map<string, Spot>;
+  mid: Map<string, Spot>;
+  reach: Map<string, Spot[]>;
+};
+
+export const stageOf = (
+  shot: Shot,
+  rigs: Record<string, Rig>,
+  width: number,
+  height: number,
+): Stage => {
+  const build = (frame: number, t?: number) =>
+    spots(shot.frame, rigs, width, height, crossingsAt(shot, frame, t));
+  const mid = build(shot.start, 0.5);
+  const reach = new Map<string, Spot[]>();
+  for (const t of [0, 1]) {
+    for (const [who, spot] of build(shot.start, t)) reach.set(who, [...(reach.get(who) ?? []), spot]);
+  }
+  return { at: (frame) => build(frame), mid, reach };
 };
