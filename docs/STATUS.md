@@ -44,7 +44,7 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   G03 (`assembly.generate`: `Generator` with ElevenLabs, fixture and recording
   implementations, key from the consumer's `.env` only, WAV + sidecar; `tests/conftest.py`
   blocks the network; real fixtures in `tests/fixtures/elevenlabs/` recorded 2026-12-10 by
-  `scripts/record_fixtures.py`) PR pending. The key is in assembly's own `.env` (it needs
+  `scripts/record_fixtures.py`) PR #24. The key is in assembly's own `.env` (it needs
   Sound Effects, Music and User read). The subscription counter does not move per call, so
   sidecar `credits` is 0.0 (his word: do not count money).
 - **Next step (cycle 2):** G04 on `feat/G04-sfx-command`, then G05..G07 in order, one task
