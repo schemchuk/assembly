@@ -22,7 +22,7 @@ from jsonschema import Draft202012Validator
 from assembly.assets import KINDS, Assets
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
-CONTRACT = "render/v1"
+CONTRACT = "render/v1.1"
 MAJOR = re.compile(r"^render/v(\d+)(?:\.\d+)?$")
 SUFFIX = ".render.json"
 # assets/v1 list key -> record kind ("voice line" reads well in a problem, "voice" in data).
@@ -97,6 +97,8 @@ def asset_entries(assets: Assets) -> list[dict[str, Any]]:
         for item in assets.items(kind):
             files = [item[field] for field in ("svg", "image", "video", "audio") if field in item]
             files += [layer["image"] for layer in item.get("layers", [])]
+            if not all(assets.resolve(rel).is_file() for rel in files):
+                continue  # a generated file nobody made: the record's `fallbacks` names it
             entries.append(
                 {
                     "kind": record_kind,
@@ -117,7 +119,7 @@ def problems(record: Any) -> list[str]:
         return ["not a JSON object"]
     major = MAJOR.match(str(record.get("contract", "")))
     if not major or major.group(1) != "1":
-        return [f"unknown contract {record.get('contract')!r}, expected {CONTRACT}"]
+        return [f"unknown contract {record.get('contract')!r}, expected render/v1"]
     errors = sorted(validator().iter_errors(record), key=lambda e: list(map(str, e.path)))
     found = [f"{'.'.join(map(str, e.path)) or 'record'}: {e.message}" for e in errors]
     if found:

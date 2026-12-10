@@ -21,6 +21,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from assembly import mix
 from assembly.assets import Assets
 from assembly.capabilities import FIELDS, Capabilities
 from assembly.plan import Plan
@@ -41,6 +42,35 @@ def sound_id(text: str) -> str:
 def check(plan: Plan, assets: Assets, capabilities: Capabilities) -> list[str]:
     """Every reason the plan cannot be rendered with these assets and this adapter."""
     return list(_problems(plan, assets, capabilities))
+
+
+def warnings(plan: Plan, assets: Assets) -> list[str]:
+    """What will be missing or replaced at render time, though the render will succeed: a
+    generated sound or bed whose file is not there yet (ADR 011). Not a failure."""
+    found: list[str] = []
+    sounds = assets.by_id("sounds")
+    seen: set[str] = set()
+    for shot in plan.shots:
+        if "sound" not in shot or (wanted := sound_id(shot["sound"])) not in sounds:
+            continue
+        if wanted in seen:
+            continue
+        seen.add(wanted)
+        item, reason = mix.playable(assets, wanted)
+        if reason is not None:
+            found.append(
+                f"shot {shot['id']!r}: sound {wanted!r}: {reason}; "
+                + (f"the render plays {item['id']!r} instead" if item else "the render skips it")
+            )
+    beds = assets.items("music")
+    bed = beds[0] if beds else None
+    if bed is not None and not assets.resolve(bed["audio"]).is_file():
+        item, _ = mix.playable(assets, bed["fallback"]) if "fallback" in bed else (None, None)
+        found.append(
+            f"music {bed['id']!r}: file {bed['audio']!r} not found; the render "
+            + (f"plays {item['id']!r} instead" if item else "has no music")
+        )
+    return found
 
 
 def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:

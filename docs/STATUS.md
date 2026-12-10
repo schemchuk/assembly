@@ -52,7 +52,10 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   G05 (`assembly music --plan --assets --brief [--id] [--vocals] [--force]`, `assembly.music`: length
   from the timeline's total, `generate.save(fit_s=)` cuts the mp3 decode's padding, refuses over
   600 s or under 3 s, reuse by id with no call; prints the `music:` entry) PR #28.
-- **Next step (cycle 2):** G06 on `feat/G06-render-bed`, then G07 in order, one task
+  G06 (`assembly.mix`: the bed with ducking from the timeline, fallbacks of missing generated
+  files, `generated` / `fallbacks` / `cost_credits` in the record, now `render/v1.1`;
+  `assembly check` warns about missing generated files) PR #30.
+- **Next step (cycle 2):** G07 (needs Hivewood's own tasks in its window first), one task
   per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
   done: next work comes from the producer (`../producer`), or from what consumers report.

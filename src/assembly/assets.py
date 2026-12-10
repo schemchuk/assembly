@@ -178,8 +178,10 @@ def rule_problems(
                 yield f"{where}: licence {item['licence']!r} forbids commercial use"
             paths = [item[field] for field in FILE_FIELDS[kind]]
             paths += [layer["image"] for layer in item.get("layers", [])]
+            # A generated file may be absent: the render falls back (ADR 011), the check warns.
+            wants_file = check_files and not (kind in GENERATED and claims_generated(item))
             for rel in paths:
-                yield from path_problems(where, rel, source, root, check_files)
+                yield from path_problems(where, rel, source, root, wants_file)
             if kind == "heroes" and check_files:
                 yield from hero_part_problems(where, item["svg"], source, root)
             if kind in GENERATED:
@@ -240,6 +242,15 @@ def fallback_problems(
         yield f"{where}: fallback {name!r} is not a sound of the project"
 
 
+def claims_generated(item: dict[str, Any]) -> bool:
+    """A sound or music entry says it is generated: it names ElevenLabs as its source or
+    its file lies in a ``generated`` folder."""
+    return (
+        item["source"].strip().lower().startswith("elevenlabs")
+        or "generated" in (PurePosixPath(item["audio"]).parts[:-1])
+    )
+
+
 def generated_problems(where: str, item: dict[str, Any], source: Path, root: Path) -> Iterator[str]:
     """ADR 012: a generated file has a sidecar that matches it, and says so in its entry.
 
@@ -248,12 +259,9 @@ def generated_problems(where: str, item: dict[str, Any], source: Path, root: Pat
     rel = item["audio"]
     full = (source.parent / rel).resolve()
     if not full.is_relative_to(root) or not full.is_file():
-        return  # already reported by path_problems
+        return  # absent: the render falls back, the check warns
     has_sidecar = sidecar.path_for(full).is_file()
-    claims = (
-        item["source"].strip().lower().startswith("elevenlabs")
-        or "generated" in (PurePosixPath(rel).parts[:-1])
-    )
+    claims = claims_generated(item)
     if not has_sidecar:
         if claims:
             yield f"{where}: generated file {rel!r} has no sidecar {sidecar.path_for(full).name!r}"

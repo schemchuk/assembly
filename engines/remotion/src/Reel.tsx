@@ -119,5 +119,18 @@ export const Reel: React.FC<Timeline> = (timeline) => (
         <Html5Audio src={staticFile(cue.audio)} />
       </Sequence>
     ))}
+    {timeline.music ? (
+      <Sequence
+        from={timeline.music.start}
+        durationInFrames={timeline.music.frames}
+        name={`music ${timeline.music.id}`}
+        layout="none"
+      >
+        <Html5Audio
+          src={staticFile(timeline.music.audio)}
+          volume={(frame) => timeline.music?.gains[frame] ?? 0}
+        />
+      </Sequence>
+    ) : null}
   </AbsoluteFill>
 );

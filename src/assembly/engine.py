@@ -106,8 +106,9 @@ def timeline_files(timeline: dict[str, Any], assets: Assets) -> list[str]:
     for shot in timeline["shots"]:
         files += [heroes[m["who"]]["svg"] for m in shot["frame"] if m["who"] in heroes]
         files += [line["audio"] for line in shot["lines"]]
-        if "sound" in shot:
-            files.append(shot["sound"]["audio"])
+    files += [cue["audio"] for cue in timeline["audio"]]
+    if "music" in timeline:
+        files.append(timeline["music"]["audio"])
     return list(dict.fromkeys(files))
 
 
