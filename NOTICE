@@ -29,3 +29,13 @@ code of cycle 2 (G03-G05). Every file was read before it landed: no scripts, no
 executable files. The install steps they mention (`npx ... onboard init`, a `curl | sh`
 installer) are not run here; the key comes only from the consumer's `.env`.
 `tests/test_vendored_skills.py` pins the file list and hashes.
+
+ElevenLabs output
+-----------------
+
+Sound and music made by `assembly sfx` / `assembly music` are used under the terms of the
+account's paid plan. Checked 2026-12-10 (elevenlabs.io help centre "Can I publish the
+content I generate", and https://elevenlabs.io/music-terms, Exhibit A): every paid plan
+includes a commercial licence; Starter music may be used commercially online and offline
+except film, TV, radio and studio games. A free plan has no commercial licence: assembly
+refuses to generate on it. Each file's sidecar records the plan it was made on.

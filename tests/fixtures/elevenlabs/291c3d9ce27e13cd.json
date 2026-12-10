@@ -1,0 +1,14 @@
+{
+  "kind": "sound",
+  "prompt": "gentle wind in leaves",
+  "audio": "291c3d9ce27e13cd.mp3",
+  "fmt": "mp3_44100_128",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 0.0,
+  "plan": "starter",
+  "licence": "ElevenLabs starter plan terms (commercial use)",
+  "parameters": {
+    "duration_s": 2.0,
+    "loop": true
+  }
+}

@@ -40,9 +40,15 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   `19f67eb4`, text only, pinned by `tests/test_vendored_skills.py`; `agents/` is excluded from
   ruff so the files stay byte for byte) PR #20; G02 (assets/v1.4: `music`, `fallback`; sidecar `gen/v1` in
   `schema/gen.v1.json`, `assembly.sidecar`; loader rules of ADR 012; `render/v1.1` fields
-  `generated`, `fallbacks`, `cost_credits` in the schema only, the writer fills them in G06) PR #22.
-- **Next step (cycle 2):** G03 on `feat/G03-generation-core`, then G04..G07 in order, one
-  task per window. G03's first real call needs his "так" on a credit cap. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
+  `generated`, `fallbacks`, `cost_credits` in the schema only, the writer fills them in G06) PR #22;
+  G03 (`assembly.generate`: `Generator` with ElevenLabs, fixture and recording
+  implementations, key from the consumer's `.env` only, WAV + sidecar; `tests/conftest.py`
+  blocks the network; real fixtures in `tests/fixtures/elevenlabs/` recorded 2026-12-10 by
+  `scripts/record_fixtures.py`) PR pending. The key is in assembly's own `.env` (it needs
+  Sound Effects, Music and User read). The subscription counter does not move per call, so
+  sidecar `credits` is 0.0 (his word: do not count money).
+- **Next step (cycle 2):** G04 on `feat/G04-sfx-command`, then G05..G07 in order, one task
+  per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
   done: next work comes from the producer (`../producer`), or from what consumers report.
   Run `uv run assembly setup` once per clone. The director's clone:

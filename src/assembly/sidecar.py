@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 from jsonschema import Draft202012Validator
 
@@ -56,3 +58,19 @@ def problems(where: str, audio: Path) -> Iterator[str]:
         return
     if doc["sha256"] != sha256_file(audio):
         yield f"{where}: sidecar {side.name!r} hash differs from {audio.name!r}"
+
+
+def write(audio: Path, doc: dict[str, Any]) -> Path:
+    """Validate ``doc`` against gen/v1 and write it as the sidecar of ``audio``, in one step.
+    The hash must be that of ``audio``; a sidecar that would not load is never written."""
+    side = path_for(audio)
+    errors = sorted(validator().iter_errors(doc), key=lambda e: list(map(str, e.absolute_path)))
+    found = [f"{'.'.join(map(str, e.absolute_path)) or 'sidecar'}: {e.message}" for e in errors]
+    if not found and doc["sha256"] != sha256_file(audio):
+        found = ["sha256: differs from the audio file"]
+    if found:
+        raise ValueError(f"{side.name}: " + "; ".join(found))
+    temp = side.with_name(f".{side.name}.{os.getpid()}.tmp")
+    temp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, side)
+    return side

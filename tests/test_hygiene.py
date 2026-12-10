@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DENY_FILE = Path(__file__).with_name("hygiene_deny.txt")
 
 # Generic sample assets made for this repo (ADR 009) and the golden frames rendered from them.
-MEDIA_ALLOWED = ("samples/", "tests/golden/")
+MEDIA_ALLOWED = ("samples/", "tests/golden/", "tests/fixtures/")
 MEDIA_SUFFIXES = frozenset(
     ".mp4 .mov .webm .mkv .avi .m4v .gif "
     ".wav .mp3 .ogg .oga .flac .m4a .aac .opus "
@@ -85,13 +85,15 @@ def test_deny_list_is_not_empty() -> None:
 def test_planted_video_fails(tmp_path: Path) -> None:
     files = plant(tmp_path, "engines/remotion/public/reel.mp4", b"\x00\x00\x00\x18ftypmp42")
     assert scan(tmp_path, files, load_deny()) == [
-        "engines/remotion/public/reel.mp4: media file outside samples/, tests/golden/"
+        "engines/remotion/public/reel.mp4: media file outside "
+        "samples/, tests/golden/, tests/fixtures/"
     ]
 
 
 def test_media_in_samples_passes(tmp_path: Path) -> None:
     files = plant(tmp_path, "samples/hero.svg", "<svg/>")
     files = plant(tmp_path, "tests/golden/idle.png", b"\x89PNG")
+    files = plant(tmp_path, "tests/fixtures/elevenlabs/a.mp3", b"ID3")
     assert scan(tmp_path, files, load_deny()) == []
 
 
