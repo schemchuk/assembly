@@ -205,6 +205,22 @@ def pick_scene(found: assets_mod.Assets, name: str | None) -> dict[str, Any] | N
     raise Failed("validate", [f"scene {name!r} not in the assets"])
 
 
+def scene_of(scene: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The scene as the engine draws it: with layers, each one with its depth (0 at the
+    camera, 1 at the horizon); layers that give none step equally from far (first) to near."""
+    if scene is None:
+        return None
+    out: dict[str, Any] = {key: scene[key] for key in ("id", "image") if key in scene}
+    layers = scene.get("layers", [])
+    if layers:
+        last = len(layers) - 1
+        out["layers"] = [
+            {"image": layer["image"], "depth": layer.get("depth", (last - i) / last if last else 0)}
+            for i, layer in enumerate(layers)
+        ]
+    return out
+
+
 def dress(
     line: dict[str, Any], found: assets_mod.Assets, scene: dict[str, Any] | None
 ) -> dict[str, Any]:
@@ -217,11 +233,7 @@ def dress(
     return {
         **line,
         "shots": [with_acts(shot, found, line["fps"]) for shot in line["shots"]],
-        "scene": (
-            {key: scene[key] for key in ("id", "image", "layers") if key in scene}
-            if scene
-            else None
-        ),
+        "scene": scene_of(scene),
         "heroes": {
             who: {
                 key: heroes[who][key]

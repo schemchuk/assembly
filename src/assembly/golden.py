@@ -9,7 +9,8 @@ and move (T08), and ``camera_frames`` names the middle of each size and angle sh
 start, middle and end of each move shot; ``walk.json`` has a rig walking in place (T13): the
 four phases of ``walk`` and the fifth frame, which equals the first; ``transitions.json``
 has one shot per transition (T09), and ``transition_frames`` names each join mid-way and the
-captions, line and word.
+captions, line and word; ``layers.json`` has a layered scene under ``push_in`` and ``truck``
+(T15).
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -46,6 +47,8 @@ PLAN = SAMPLES / "plan.json"
 CAMERA = SAMPLES / "camera.json"
 TRANSITIONS = SAMPLES / "transitions.json"
 WALK = SAMPLES / "walk.json"
+LAYERS = SAMPLES / "layers.json"
+LAYER_ASSETS = SAMPLES / "assets-layers.yaml"  # the assets of the layered plan (T15)
 RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
@@ -99,7 +102,13 @@ def sample_timeline(
 ) -> tuple[dict[str, Any], assets_mod.Assets]:
     """The engine's timeline for a sample plan, the way `assembly render` builds it."""
     found_plan = plan_mod.load(plan_path)
-    default = RIG_ASSETS if plan_path == WALK else SAMPLES / "assets.yaml"
+    default = (
+        RIG_ASSETS
+        if plan_path == WALK
+        else LAYER_ASSETS
+        if plan_path == LAYERS
+        else SAMPLES / "assets.yaml"
+    )
     found = assets_mod.load(assets_path or default)
     problems = check(found_plan, found, DEFAULT)
     if problems:
@@ -157,7 +166,23 @@ def walk_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return {f"walk-{k + 1}": act["start"] + k * move["cycle"] // count for k in range(count + 1)}
 
 
-PLANS = {"plan": PLAN, "camera": CAMERA, "transitions": TRANSITIONS, "walk": WALK}
+def layers_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the layers plan: ``layers-<move>-mid|end`` of each shot (the layers
+    part as the camera moves, so the first frame is the same as a flat scene's)."""
+    out: dict[str, int] = {}
+    for shot in timeline["shots"]:
+        out[f"layers-{shot['move']}-mid"] = shot["start"] + shot["frames"] // 2
+        out[f"layers-{shot['move']}-end"] = shot["start"] + shot["frames"] - 1
+    return out
+
+
+PLANS = {
+    "plan": PLAN,
+    "camera": CAMERA,
+    "transitions": TRANSITIONS,
+    "walk": WALK,
+    "layers": LAYERS,
+}
 
 
 def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
@@ -167,11 +192,13 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return transition_frames(timeline)
     if plan_path == WALK:
         return walk_frames(timeline)
+    if plan_path == LAYERS:
+        return layers_frames(timeline)
     return FRAMES
 
 
 def all_frames() -> dict[str, int]:
-    """Every golden frame name (all four plans)."""
+    """Every golden frame name (all five plans)."""
     out: dict[str, int] = {}
     for path in PLANS.values():
         out.update(frames_of(path, sample_timeline(plan_path=path)[0]))
@@ -192,7 +219,7 @@ def render_frames(
 
 
 def render_all(out: Path) -> dict[str, Path]:
-    """Every golden frame of the four plans, rendered to ``out``."""
+    """Every golden frame of the five plans, rendered to ``out``."""
     pngs: dict[str, Path] = {}
     for name, path in PLANS.items():
         pngs.update(render_frames(out / name, plan_path=path))

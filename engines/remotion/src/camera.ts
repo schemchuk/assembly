@@ -25,7 +25,14 @@ export type View = {
 };
 
 // `hidden`: heroes left out of the shot, their heads would be cut by the frame edge.
-export type Camera = { scene: View; heroes: View; blur: number; hidden: Set<string> };
+// `layer(depth)`: the view of a scene layer at a depth (0 at the camera, 1 at the horizon).
+export type Camera = {
+  scene: View;
+  heroes: View;
+  layer: (depth: number) => View;
+  blur: number;
+  hidden: Set<string>;
+};
 
 // Visible height and the point at the frame centre, in shares of the subject from its top;
 // `across` is the point's share of its width. `head` is the rig's neck height (share).
@@ -68,6 +75,7 @@ const CROPS_HEAD = new Set(["extreme_close", "insert"]);
 
 type Motion = { dx: number; dy: number; zoom: number; rot: number }; // dx, dy: view shares
 const PARALLAX: Record<string, number> = { truck: 0.5, dolly: 0.5, push_in: 0.5, pull_out: 0.5 };
+const PARALLAX_DEFAULT = 0.5; // profile `parallax`: equals the flat scene's share above
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -256,6 +264,7 @@ export const camera = (
   width: number,
   height: number,
   local: number, // frame within the shot
+  parallax = PARALLAX_DEFAULT, // the profile's number: how far the far layer lags the heroes
 ): Camera => {
   const b = base(shot, placed, rigs, width, height);
   const side = b.x <= width / 2 ? 1 : -1;
@@ -337,16 +346,20 @@ export const camera = (
   const p = PARALLAX[shot.move] ?? 1;
   const rotate = b.rot + m.rot;
   const heroes = heroesAt(m);
-  const scene: View = {
-    x: x0 + (b.dx + p * m.dx) * vw,
-    y: y0 + (b.dy + p * m.dy) * vh,
-    scale: scale * (1 + p * (m.zoom - 1)),
+  const through = (q: number): View => ({
+    x: x0 + (b.dx + q * m.dx) * vw,
+    y: y0 + (b.dy + q * m.dy) * vh,
+    scale: scale * (1 + q * (m.zoom - 1)),
     rotate,
-  };
+  });
+  const scene = through(p);
+  // A layer moves with the heroes less by `parallax * depth`, on the moves that part the
+  // scene from the heroes; on the others (pan, tilt, handheld ...) every layer moves with them.
+  const layer = (depth: number) => through(shot.move in PARALLAX ? 1 - parallax * depth : 1);
   // Motion blur for the whip: screen px the image travels this frame.
   const travel = local > 0 ? Math.abs(m.dx - at(local - 1).dx) * width : 0;
   const blur = shot.move === "whip_pan" ? Math.min(MAX_BLUR, travel * BLUR) : 0;
-  return { scene, heroes, blur, hidden };
+  return { scene, heroes, layer, blur, hidden };
 };
 
 // CSS for a W x H layer seen through a view: the view's point lands on the frame centre.

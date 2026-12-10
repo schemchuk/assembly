@@ -260,6 +260,15 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   notes the entry; a missing `where` word fails by name.
 
 ## T15 — Layered scenes and parallax
+- **Done** (2026-12-10, `feat/T15-layers-parallax`). Shape: the scene draws `layers` far to
+  near, each on the whole canvas with its own camera view; a layer at depth d moves with the
+  heroes less by `parallax * d` (profile `parallax`, 0..1, default 0.5: the far layer then
+  moves like the flat scene did). Only on `truck`, `dolly`, `push_in`, `pull_out`; other
+  moves carry every layer with the heroes. Layers without depth step equally (render
+  `scene_of`). Golden: `layers-push_in-mid|end`, `layers-truck-mid|end`
+  (`samples/layers.json`, `assets-layers.yaml`). A scene without layers goes to the engine as
+  before: all cycle 1-2 golden frames unchanged. `walk-1`..`walk-5` were re-rendered: the
+  sample rig's scene now draws its three layers (sky, hills, ground) instead of the ground only.
 - Depends on: T12. The scene stacks `layers`; the camera move offsets each by depth
   (`parallax` profile number, default small, 0 off); a scene with only a still is unchanged.
 - **Accept:** golden frames of a layered scene under `push_in` and `truck`; a still-only

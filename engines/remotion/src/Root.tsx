@@ -16,6 +16,7 @@ const SAMPLE: Timeline = {
   shots: [],
   captions: [],
   captions_at: "top",
+  parallax: 0.5,
   audio: [],
 };
 

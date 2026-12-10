@@ -23,7 +23,8 @@ transitions and poses.
 ## 2. Scenes as image files
 
 A scene is an image (`.svg` or `.png`) at the reel's size, with optional layers for
-parallax. A project that draws its scenes in code exports each one once as a still.
+parallax (far to near, each on the full canvas; profile `parallax` 0..1, default 0.5, 0 off). A
+project that draws its scenes in code exports each one once as a still.
 
 **Accept:** one image per scene id, under the project folder, with its rights.
 

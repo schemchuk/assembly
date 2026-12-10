@@ -29,10 +29,10 @@ export const reelMetadata: CalculateMetadataFunction<Timeline> = ({ props }) => 
 const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline }) => {
   const local = useCurrentFrame() - span(shot).lead; // negative while it comes in early
   const frame = shot.start + local; // absolute: blinks and sways run on across cuts
-  const { scene, heroes, width, height } = timeline;
+  const { scene, heroes, width, height, parallax } = timeline;
   const rigs = Object.fromEntries(Object.entries(heroes).map(([id, h]) => [id, h.rig]));
   const placed = spots(shot.frame, rigs, width, height);
-  const view = camera(shot, placed, rigs, width, height, local);
+  const view = camera(shot, placed, rigs, width, height, local, parallax);
   const order = [...placed.entries()]
     .filter(([who]) => !view.hidden.has(who))
     .sort((a, b) => a[1].z - b[1].z);
@@ -49,14 +49,26 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
       }}
     >
       <AbsoluteFill style={{ filter: blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined }}>
-        <div style={layerStyle(view.scene, width, height)}>
-          {scene ? (
-            <Img
-              src={staticFile(scene.image)}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          ) : null}
-        </div>
+        {scene?.layers?.length ? (
+          // Far to near; each layer has the whole canvas and its own view (parallax).
+          scene.layers.map((layer, i) => (
+            <div key={i} style={layerStyle(view.layer(layer.depth), width, height)}>
+              <Img
+                src={staticFile(layer.image)}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </div>
+          ))
+        ) : (
+          <div style={layerStyle(view.scene, width, height)}>
+            {scene ? (
+              <Img
+                src={staticFile(scene.image)}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : null}
+          </div>
+        )}
         <div style={layerStyle(view.heroes, width, height)}>
           {order.map(([who, spot]) => {
             const hero = heroes[who];
