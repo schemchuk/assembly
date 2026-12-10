@@ -118,7 +118,7 @@ exists) pass in CI before merge. Order follows the producer's needs: the Hivewoo
 
 ## Cycle 2: generated sound and music (issue #15)
 
-Status: draft 2026-12-10, awaits his "так" (gate 4 of cycle 2). Source: spec cycle 2,
+Status: approved 2026-12-10 (his "так", gate 4 of cycle 2). Source: spec cycle 2,
 architecture part 15, ADR 011-013. Ids `G01`..`G07` (the `T` ids stay free for the drawn-art
 track of issue #16). Same rules as above: one task per branch `feat/<id>-<slug>`, one PR,
 under ~400 changed non-test lines, CI green. No test calls the network. The first real
