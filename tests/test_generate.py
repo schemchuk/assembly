@@ -20,7 +20,7 @@ from assembly.generate import (
 )
 from conftest import NetworkBlocked
 
-KEY = "dummy-key-for-the-tests-0123456789"
+PROBE = "probe-value-0123456789"
 
 
 def tone_mp3() -> bytes:
@@ -63,7 +63,7 @@ class FakeClient:
 
 def test_sound_call_uses_the_models_and_counts_credits() -> None:
     client = FakeClient()
-    made = ElevenLabsGenerator(KEY, client).sound("a soft thud", duration_s=1.0, loop=False)
+    made = ElevenLabsGenerator(PROBE, client).sound("a soft thud", duration_s=1.0, loop=False)
     assert client.calls == [
         {
             "text": "a soft thud",
@@ -80,7 +80,7 @@ def test_sound_call_uses_the_models_and_counts_credits() -> None:
 
 def test_music_call_is_instrumental_and_names_its_length() -> None:
     client = FakeClient()
-    made = ElevenLabsGenerator(KEY, client).music("calm folk", length_ms=20000, instrumental=True)
+    made = ElevenLabsGenerator(PROBE, client).music("calm folk", length_ms=20000, instrumental=True)
     assert client.calls[0]["force_instrumental"] is True
     assert client.calls[0]["music_length_ms"] == 20000
     assert client.calls[0]["model_id"] == "music_v2_5"
@@ -94,7 +94,7 @@ def test_free_plan_is_refused() -> None:
 
 def test_fixtures_replay_into_a_valid_wav_and_sidecar(tmp_path: Path) -> None:
     fixtures = tmp_path / "fixtures"
-    recorder = RecordingGenerator(ElevenLabsGenerator(KEY, FakeClient()), fixtures)
+    recorder = RecordingGenerator(ElevenLabsGenerator(PROBE, FakeClient()), fixtures)
     recorder.sound("a soft thud", duration_s=1.0, loop=False)
     replay = FixtureGenerator(fixtures).sound("a soft thud", duration_s=1.0, loop=False)
 
@@ -153,31 +153,33 @@ def test_env_without_the_key_is_an_error(tmp_path: Path) -> None:
 
 def test_key_comes_from_env_file_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ELEVENLABS_API_KEY", "from-the-process-environment")
-    (tmp_path / ".env").write_text(f"A=1\nexport ELEVENLABS_API_KEY = '{KEY}'\n", encoding="utf-8")
-    assert generate.read_key(tmp_path) == KEY
+    (tmp_path / ".env").write_text(
+        f"A=1\nexport ELEVENLABS_API_KEY = '{PROBE}'\n", encoding="utf-8"
+    )
+    assert generate.read_key(tmp_path) == PROBE
     (tmp_path / ".env").write_text("A=1\n", encoding="utf-8")
     with pytest.raises(GenerationError):
         generate.read_key(tmp_path)
 
 
 def test_key_never_appears_in_an_error(tmp_path: Path) -> None:
-    client = FakeClient(fail_with=f"401 for key {KEY} on xi-api-key: {KEY}")
+    client = FakeClient(fail_with=f"401 for key {PROBE} on xi-api-key: {PROBE}")
     with pytest.raises(GenerationError) as exc:
-        ElevenLabsGenerator(KEY, client).sound("x", duration_s=None, loop=False)
-    assert KEY not in str(exc.value) and KEY not in repr(exc.value)
+        ElevenLabsGenerator(PROBE, client).sound("x", duration_s=None, loop=False)
+    assert PROBE not in str(exc.value) and PROBE not in repr(exc.value)
     assert exc.value.__cause__ is None and exc.value.__suppress_context__
 
 
 def test_key_never_appears_in_written_files(tmp_path: Path) -> None:
-    made = ElevenLabsGenerator(KEY, FakeClient()).sound("x", duration_s=0.5, loop=True)
+    made = ElevenLabsGenerator(PROBE, FakeClient()).sound("x", duration_s=0.5, loop=True)
     generate.save(made, kind="sound", asset_id="x", prompt="x", wav_path=tmp_path / "x.wav")
     for path in tmp_path.rglob("*"):
-        assert KEY.encode() not in path.read_bytes()
+        assert PROBE.encode() not in path.read_bytes()
 
 
 def test_the_real_client_cannot_reach_the_network_in_a_test() -> None:
     with pytest.raises(NetworkBlocked):
-        ElevenLabsGenerator(KEY).sound("x", duration_s=None, loop=False)
+        ElevenLabsGenerator(PROBE).sound("x", duration_s=None, loop=False)
 
 
 def test_sidecar_writer_refuses_a_wrong_hash(tmp_path: Path) -> None:
