@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DENY_FILE = Path(__file__).with_name("hygiene_deny.txt")
 
 # Generic sample assets made for this repo (ADR 009) and the golden frames rendered from them.
-MEDIA_ALLOWED = ("samples/", "tests/golden/")
+MEDIA_ALLOWED = ("samples/", "tests/golden/", "tests/fixtures/")
 MEDIA_SUFFIXES = frozenset(
     ".mp4 .mov .webm .mkv .avi .m4v .gif "
     ".wav .mp3 .ogg .oga .flac .m4a .aac .opus "

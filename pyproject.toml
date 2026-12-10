@@ -11,6 +11,7 @@ license = "MIT"
 authors = [{ name = "Volodymyr Shemchuk" }]
 requires-python = ">=3.12"
 dependencies = [
+    "elevenlabs>=2.82.0",
     "jsonschema>=4.23",
     "pyyaml>=6",
 ]
