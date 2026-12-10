@@ -168,6 +168,45 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     then exports its scenes as images, writes `assets.yaml`, and calls assembly for reel
     002 with its own renderer as fallback; those are Hivewood tasks in Hivewood's window.
 
+15. **Generated sound and music** (cycle 2, issue #15; ADR 011-013; draft, awaits his
+    "так"): two new CLI commands beside `render`, never part of it.
+    - `assembly sfx <id> --prompt ... [--duration s] [--loop]` and `assembly music --plan
+      ... --assets ... --brief ...` call ElevenLabs (Python SDK `elevenlabs`; sound effects
+      model `eleven_text_to_sound_v3`, music model `music_v2_5`, as the vendored skills
+      name them) and write a WAV (16-bit PCM, as the timing stage needs; the API's mp3 is
+      converted with the ffmpeg Remotion already bundles) plus its sidecar
+      `<name>.gen.json` into `<assets folder>/generated/{sfx,music}/` (ADR 012). They print
+      the YAML entry to add; they never edit the consumer's `assets.yaml`.
+    - The key `ELEVENLABS_API_KEY` is read only by these two commands, from the consumer's
+      `.env` (never from the environment of a render, never written to a record, log or
+      sidecar). No `.env`, no key: the command exits with a clear error and does nothing.
+    - A sound is made once: an id whose WAV and sidecar exist and match the prompt is
+      reused with no call; `--force` makes it again. Music length is the timeline's total
+      length from `assembly.timing.build` (the bed's brief gives mood and tempo, the
+      instrumental flag is on by default); the API's longest bed bounds a reel, longer
+      videos need looping and come later.
+    - **assets/v1.4**: `music` entry `{id, audio, gain_db, duck_db, fade_s, start_s, end_s}`
+      with the usual rights fields; a `sound` and a `music` entry may carry `fallback` (the
+      id of the consumer's own sound). The loader refuses a generated file without its
+      sidecar and a sidecar-backed entry that says `ai_generated: false`.
+    - **Render stays offline** (ADR 011): it reads the WAVs, builds the music track in the
+      engine's audio stage with the ducking envelope computed from the timeline (ADR 013),
+      and mixes it under the voice and sounds. A generated file that is missing falls
+      back to its `fallback` sound (none: skipped, no music): the render succeeds and the
+      record names the fallback and the reason.
+    - **Record** (`render/v1.1`, additive): `generated` lists each generated file used (id,
+      kind, source, model, prompt, plan, date, licence, credits, SHA-256) and `fallbacks`
+      lists each substitution; `cost_credits` is the sum of the credits in the sidecars
+      of the files the render uses. The check lists a missing generated file as a warning,
+      not a failure. Cost in EUR stays 0 until the account's price per credit is recorded
+      by his word.
+    - **Tests and CI** use recorded API responses (fixtures made once by hand from short
+      real calls, a few cents of credits, with his key) behind an interface; no test touches
+      the network, a test fails if `elevenlabs` is called unmocked.
+    - **Vendored skills**: `sound-effects` and `music` of `elevenlabs/skills` at commit
+      `19f67eb4da5a6f66466f2f57baf01909d137241f` (MIT) go to `agents/skills/` as text and
+      licence only, after the safety check; no other skill of that repository.
+
 ## Flows
 
 - **Render (per reel):** project voices its lines -> `director direct` -> checked plan ->
@@ -184,6 +223,9 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
 - No network calls at render time (Remotion telemetry and update checks off); no secrets.
 
 ## Open for gate 4 (tasks)
+
+- Cycle 2: exact fields of `assets/v1.4` and `render/v1.1`; which output format the SFX and
+  music endpoints give on the Starter plan (PCM or mp3 converted); the price per credit.
 
 - Exact field lists of `assets/v1` and `render/v1` (written as schemas in the first tasks).
 - The 2D camera math per size, angle and move, verified by golden frames.
