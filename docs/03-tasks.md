@@ -302,7 +302,7 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   of the consumer in its classic style unchanged.
 
 ## T19 — A render leaves no bundle behind
-- **Done** (2026-12-10, `feat/T19-bundle-cleanup`). Why: every render and every still run left
+- **Done** (2026-12-10, PR #36). Why: every render and every still run left
   a Remotion webpack bundle (~45 MB) in `/tmp`; a day of test renders filled the 7.5 GB tmpfs
   (167 folders) and stopped the work. `render.mjs` and `stills.mjs` now remove their bundle in
   `finally`, success or failure. The machine's own sweep (`~/.local/bin/cache-clean`) runs
