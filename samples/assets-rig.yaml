@@ -1,0 +1,48 @@
+# Generic sample of assets/v1.5: a rig with its own parts, points and movements, and a layered
+# scene. Made for assembly's tests, CC0-1.0. The golden-frame sample is assets.yaml.
+contract: assets/v1.5
+project: rig-sample
+profiles:
+  golden:
+    aspect: "9:16"
+    width: 360
+    height: 640
+    fps: 30
+heroes:
+  - id: walker
+    svg: heroes/rig-human.svg
+    rig:
+      viewbox: [300, 400]
+      neck: [150, 165]
+      front: [208, 188]
+      back: [92, 188]
+      blink: 0
+      head_width: 146
+      points:
+        leg-front: { pivot: [172, 296], knee: [172, 342] }
+        leg-back: { pivot: [128, 296], knee: [128, 342] }
+    parts: [leg-back, arm-back, body, head, leg-front, arm-front]
+    moves:
+      walk:
+        cycle: 24
+        phases:
+          - { leg-front: 22, leg-back: -22, arm-front: -18, arm-back: 18, lift: 0 }
+          - { leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4 }
+          - { leg-front: -22, leg-back: 22, arm-front: 18, arm-back: -18, lift: 0 }
+          - { leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4 }
+    poses: [idle]
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+scenes:
+  - id: meadow
+    image: scenes/layers/ground.svg
+    layers:
+      - { image: scenes/layers/sky.svg, depth: 1 }
+      - { image: scenes/layers/hills.svg, depth: 0.6 }
+      - { image: scenes/layers/ground.svg, depth: 0 }
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

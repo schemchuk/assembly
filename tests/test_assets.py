@@ -424,3 +424,131 @@ def test_fallback_must_name_another_sound(tmp_path: Path) -> None:
     assert refused(project(tmp_path, doc, files=False), check_files=False) == [
         "sound 'creak': fallback 'nope' is not a sound of the project"
     ]
+
+
+# --- assets/v1.5: rig-driven parts, points, movements and layers (T12) ---
+
+RIG_SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "assets-rig.yaml"
+
+
+def rig_doc() -> dict[str, Any]:
+    doc: dict[str, Any] = yaml.safe_load(RIG_SAMPLE.read_text(encoding="utf-8"))
+    return doc
+
+
+def rig_project(tmp_path: Path, doc: dict[str, Any]) -> Path:
+    """The rig sample's files in a temp folder, with `doc` as its YAML."""
+    root = RIG_SAMPLE.parent
+    for rel in (
+        "heroes/rig-human.svg",
+        *(f"scenes/layers/{n}.svg" for n in ("sky", "hills", "ground")),
+    ):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes((root / rel).read_bytes())
+    path = tmp_path / "assets.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    return path
+
+
+def test_rig_sample_loads_with_its_files() -> None:
+    assets = load(RIG_SAMPLE)
+    walker = assets.by_id("heroes")["walker"]
+    assert walker["parts"][0] == "leg-back" and len(walker["moves"]["walk"]["phases"]) == 4
+    assert [layer["depth"] for layer in assets.by_id("scenes")["meadow"]["layers"]] == [1, 0.6, 0]
+
+
+def test_rig_sample_is_in_the_golden_set_untouched() -> None:
+    # the old golden sample stays on its own contract
+    assert load(RIG_SAMPLE.parent / "assets.yaml").doc["contract"] == "assets/v1.3"
+
+
+def test_hero_without_rig_extras_loads_as_before(tmp_path: Path) -> None:
+    assert (
+        load(project(tmp_path, doc_with(contract="assets/v1.5"))).doc["contract"] == "assets/v1.5"
+    )
+
+
+def test_part_missing_from_the_svg_is_named(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["parts"].append("tail")
+    assert refused(rig_project(tmp_path, doc)) == [
+        "hero 'walker': SVG 'heroes/rig-human.svg' lacks part ids tail"
+    ]
+
+
+def test_duplicate_part_id_is_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["parts"].append("body")
+    assert "non-unique elements" in refused(rig_project(tmp_path, doc))[0]
+
+
+def test_points_for_an_unlisted_part_are_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["rig"]["points"]["wing"] = {"pivot": [1, 2]}
+    assert refused(rig_project(tmp_path, doc)) == [
+        "hero 'walker': rig.points names 'wing', which is not a part of the hero"
+    ]
+
+
+def test_movement_turning_an_unlisted_part_is_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["moves"]["walk"]["phases"][0]["tail"] = 10
+    assert refused(rig_project(tmp_path, doc)) == [
+        "hero 'walker': move 'walk' turns 'tail', which is not a part of the hero"
+    ]
+
+
+def test_movement_needing_a_missing_pivot_is_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    del doc["heroes"][0]["rig"]["points"]["leg-front"]["pivot"]
+    assert refused(rig_project(tmp_path, doc)) == [
+        "hero 'walker': move 'walk' turns 'leg-front' but rig.points.leg-front.pivot is missing"
+    ]
+
+
+def test_movement_turning_the_head_needs_the_neck(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["moves"]["nod"] = {"cycle": 8, "phases": [{"head": 5}, {"head": -5}]}
+    del doc["heroes"][0]["rig"]["neck"]
+    assert any("neck" in p for p in refused(rig_project(tmp_path, doc)))
+
+
+def test_movement_with_more_phases_than_frames_is_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["moves"]["walk"]["cycle"] = 3
+    assert "4 phases need a cycle of at least 4" in refused(rig_project(tmp_path, doc))[0]
+
+
+def test_movement_with_one_phase_is_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["heroes"][0]["moves"]["walk"]["phases"] = [{"lift": 1}]
+    assert "move" in " ".join(refused(rig_project(tmp_path, doc)))
+
+
+def test_layer_file_that_does_not_exist_is_named(tmp_path: Path) -> None:
+    path = rig_project(tmp_path, rig_doc())
+    (tmp_path / "scenes/layers/hills.svg").unlink()
+    assert refused(path) == ["scene 'meadow': file 'scenes/layers/hills.svg' not found"]
+
+
+def test_layers_without_depth_are_allowed(tmp_path: Path) -> None:
+    doc = rig_doc()
+    for layer in doc["scenes"][0]["layers"]:
+        del layer["depth"]
+    assert load(rig_project(tmp_path, doc)).doc["scenes"][0]["layers"][0] == {
+        "image": "scenes/layers/sky.svg"
+    }
+
+
+def test_layers_with_depth_on_some_only_are_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    del doc["scenes"][0]["layers"][1]["depth"]
+    assert refused(rig_project(tmp_path, doc)) == [
+        "scene 'meadow': layers: give depth on every layer or on none"
+    ]
+
+
+def test_layers_out_of_order_are_refused(tmp_path: Path) -> None:
+    doc = rig_doc()
+    doc["scenes"][0]["layers"].reverse()
+    assert "back to front" in refused(rig_project(tmp_path, doc))[0]

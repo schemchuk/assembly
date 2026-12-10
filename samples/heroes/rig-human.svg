@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <!-- Generic sample human rig for assembly's movements (assets/v1.5). Made for this repo, CC0-1.0.
+       Parts back to front: leg-back, arm-back, body, head, leg-front, arm-front.
+       Points (viewBox units): hips 128,296 and 172,296; knees 128,342 and 172,342. -->
+  <g id="leg-back" fill="#2f2c3b">
+    <rect x="114" y="292" width="28" height="96" rx="13"/>
+    <ellipse cx="128" cy="388" rx="22" ry="9"/>
+  </g>
+  <g id="arm-back">
+    <rect x="78" y="178" width="28" height="104" rx="14" fill="#2b7a78"/>
+    <circle cx="92" cy="286" r="15" fill="#e2b48e"/>
+  </g>
+  <g id="body">
+    <rect x="96" y="166" width="108" height="140" rx="44" fill="#3aafa9"/>
+    <rect x="100" y="268" width="100" height="14" fill="#2b7a78"/>
+  </g>
+  <g id="head">
+    <circle cx="150" cy="105" r="64" fill="#f2c7a0"/>
+    <path d="M88 92 Q96 30 150 38 Q206 30 212 92 Q190 62 150 66 Q112 62 88 92Z" fill="#5c3d2e"/>
+    <g fill="#222"><circle cx="128" cy="104" r="8"/><circle cx="172" cy="104" r="8"/></g>
+    <path d="M134 138 Q150 146 166 138" fill="none" stroke="#7a2e2e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="leg-front" fill="#3d3a4b">
+    <rect x="158" y="292" width="28" height="96" rx="13"/>
+    <ellipse cx="172" cy="388" rx="22" ry="9"/>
+  </g>
+  <g id="arm-front">
+    <rect x="194" y="178" width="28" height="104" rx="14" fill="#3aafa9"/>
+    <circle cx="208" cy="286" r="15" fill="#f2c7a0"/>
+  </g>
+</svg>

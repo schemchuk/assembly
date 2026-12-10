@@ -7,6 +7,8 @@ Generic assets made for this repo for the golden frames (ADR 009), all CC0-1.0:
 - `scenes/room.svg`: a plain room.
 - `voice/*.wav`: synthetic tones in syllables, and `sounds/knock.wav`, a synthetic knock;
   written by `uv run python -m assembly.golden --voice`.
+- `heroes/rig-human.svg`, `scenes/layers/*.svg`, `assets-rig.yaml` (`assets/v1.5`): a sample
+  human rig with hip and knee points and a `walk` as data, and a three-layer scene (T12).
 - `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.2`, captions word by word; line
   `l1` has word timings): six shots that show idle, a blink, talking, each pose and depth.
 - `camera.json` (`shotplan/v1`): one silent shot per camera size, angle and move (T08).

@@ -242,7 +242,8 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
             yield f"{where}: rig.points names {part!r}, which is not a part of the hero"
     for name, move in hero.get("moves", {}).items():
         if len(move["phases"]) > move["cycle"]:
-            yield f"{where}: move {name!r}: {len(move['phases'])} phases need a cycle of at least that many frames"
+            count = len(move["phases"])
+            yield f"{where}: move {name!r}: {count} phases need a cycle of at least {count}"
         turned: list[str] = []
         for phase in move["phases"]:
             turned += [key for key in phase if key not in PHASE_WHOLE and key not in turned]
@@ -251,9 +252,11 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
                 yield f"{where}: move {name!r} turns {part!r}, which is not a part of the hero"
             elif part in FIXED_PIVOTS:
                 if FIXED_PIVOTS[part] not in rig:
-                    yield f"{where}: move {name!r} turns {part!r} but rig.{FIXED_PIVOTS[part]} is missing"
+                    need = FIXED_PIVOTS[part]
+                    yield f"{where}: move {name!r} turns {part!r} but rig.{need} is missing"
             elif "pivot" not in points.get(part, {}):
-                yield f"{where}: move {name!r} turns {part!r} but rig.points.{part}.pivot is missing"
+                need = f"rig.points.{part}.pivot"
+                yield f"{where}: move {name!r} turns {part!r} but {need} is missing"
 
 
 def layer_problems(where: str, scene: dict[str, Any]) -> Iterator[str]:
