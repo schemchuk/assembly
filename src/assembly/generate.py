@@ -320,3 +320,9 @@ def save(
         temp.unlink(missing_ok=True)
         wav_path.unlink(missing_ok=True)
         raise
+
+
+def default_generator(folder: Path) -> Generator:
+    """The real ElevenLabs generator, its key from ``<folder>/.env`` (read only now, when a
+    call is about to be made)."""
+    return ElevenLabsGenerator(read_key(folder))

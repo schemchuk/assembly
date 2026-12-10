@@ -57,6 +57,21 @@ Written by the project's own code from its cast, scenes and voiced lines
 
 **Accept:** `assembly check <plan> <assets.yaml>` exits 0 on a real reel.
 
+### Generated sounds (`assembly sfx`)
+
+```sh
+uv run --project ~/.local/share/assembly assembly sfx plate-scrape \
+  --prompt "metal plate scraping on stone" --duration 1.5 --assets <project folder>
+uv run --project ~/.local/share/assembly assembly sfx --list sounds.yaml --assets <project folder>
+```
+
+The key `ELEVENLABS_API_KEY` is read from `<project folder>/.env`, only when a call is made.
+The WAV and its `.gen.json` land in `generated/sfx/`; the command prints the `sounds:` entry
+to paste into `assets.yaml` (it never edits your file). A made sound is reused by its id with
+no call; a changed prompt, duration or loop refuses until `--force`. `--list` takes a YAML
+`sounds:` of `{id, prompt, duration?, loop?}`, makes each missing one and goes on after a
+failure (exit 1 at the end).
+
 ## 5. Render through assembly, own renderer as fallback
 
 ```sh
