@@ -48,8 +48,11 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   Sound Effects, Music and User read). The subscription counter does not move per call, so
   sidecar `credits` is 0.0 (his word: do not count money).
   G04 (`assembly sfx`, `assembly.sfx`: id, `--prompt`, `--duration`, `--loop`, `--force`, `--list`
-  sound list; reuse by id with no call and no key read; prints the `sounds:` entry) PR #26.
-- **Next step (cycle 2):** G05 on `feat/G05-music-command`, then G06, G07 in order, one task
+  sound list; reuse by id with no call and no key read; prints the `sounds:` entry) PR #26;
+  G05 (`assembly music --plan --assets --brief [--id] [--vocals] [--force]`, `assembly.music`: length
+  from the timeline's total, `generate.save(fit_s=)` cuts the mp3 decode's padding, refuses over
+  600 s or under 3 s, reuse by id with no call; prints the `music:` entry) PR #28.
+- **Next step (cycle 2):** G06 on `feat/G06-render-bed`, then G07 in order, one task
   per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
   done: next work comes from the producer (`../producer`), or from what consumers report.
