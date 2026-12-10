@@ -300,3 +300,12 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   and the walk agrees in golden frames. Record the result here.
 - **Accept:** spec criteria 17-20; the four beats distinct and looped; the daily release
   of the consumer in its classic style unchanged.
+
+## T19 — A render leaves no bundle behind
+- **Done** (2026-12-10, `feat/T19-bundle-cleanup`). Why: every render and every still run left
+  a Remotion webpack bundle (~45 MB) in `/tmp`; a day of test renders filled the 7.5 GB tmpfs
+  (167 folders) and stopped the work. `render.mjs` and `stills.mjs` now remove their bundle in
+  `finally`, success or failure. The machine's own sweep (`~/.local/bin/cache-clean`) runs
+  hourly for anything a killed run leaves (older than 2 h), not daily.
+- **Accept:** after a golden-frame render no `remotion-webpack-bundle-*` is left in the temp
+  dir that run used.

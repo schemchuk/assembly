@@ -2,7 +2,7 @@
 // headless browser once, render each named frame to <out>/<name>.png.
 // Usage: node stills.mjs <job.json>, the job being
 // {"props": "<timeline.json>", "public": "<dir>", "out": "<dir>", "frames": {"<name>": <n>}}.
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
@@ -16,8 +16,11 @@ const serveUrl = await bundle({
   entryPoint: path.join(here, "src", "index.ts"),
   publicDir: job.public,
 });
-const browser = await openBrowser("chrome", { logLevel: "warn" });
+// The bundle is a folder under /tmp (about 45 MB); nothing else removes it, so it goes with
+// the run, whether the render ends or fails (T19).
+let browser = null;
 try {
+  browser = await openBrowser("chrome", { logLevel: "warn" });
   const composition = await selectComposition({
     serveUrl,
     id: "Reel",
@@ -39,5 +42,6 @@ try {
     });
   }
 } finally {
-  await browser.close({ silent: true });
+  await browser?.close({ silent: true });
+  rmSync(serveUrl, { recursive: true, force: true });
 }
