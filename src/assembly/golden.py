@@ -49,9 +49,11 @@ TRANSITIONS = SAMPLES / "transitions.json"
 WALK = SAMPLES / "walk.json"
 LAYERS = SAMPLES / "layers.json"
 CROSS = SAMPLES / "cross.json"
+VIEWS = SAMPLES / "views.json"  # a hero with a side and a back view crossing three ways (T20)
 LAYER_ASSETS = SAMPLES / "assets-layers.yaml"  # the assets of the layered plan (T15)
 RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
 CROSS_ASSETS = SAMPLES / "assets-cross.yaml"  # the assets of the crossing plan (T14)
+VIEWS_ASSETS = SAMPLES / "assets-views.yaml"  # the assets of the views plan (T20)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -109,6 +111,8 @@ def sample_timeline(
         if plan_path == WALK
         else CROSS_ASSETS
         if plan_path == CROSS
+        else VIEWS_ASSETS
+        if plan_path == VIEWS
         else LAYER_ASSETS
         if plan_path == LAYERS
         else SAMPLES / "assets.yaml"
@@ -191,6 +195,15 @@ def cross_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return out
 
 
+def views_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the views plan: ``views-<shot>-mid|end`` (half way across, and arrived)."""
+    out: dict[str, int] = {}
+    for shot in timeline["shots"]:
+        out[f"views-{shot['id']}-mid"] = shot["start"] + (shot["frames"] - 1) // 2
+        out[f"views-{shot['id']}-end"] = shot["start"] + shot["frames"] - 1
+    return out
+
+
 PLANS = {
     "plan": PLAN,
     "camera": CAMERA,
@@ -198,6 +211,7 @@ PLANS = {
     "walk": WALK,
     "layers": LAYERS,
     "cross": CROSS,
+    "views": VIEWS,
 }
 
 
@@ -212,6 +226,8 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return layers_frames(timeline)
     if plan_path == CROSS:
         return cross_frames(timeline)
+    if plan_path == VIEWS:
+        return views_frames(timeline)
     return FRAMES
 
 

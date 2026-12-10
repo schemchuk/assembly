@@ -179,7 +179,32 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/id" }
+        },
+        "facing": {
+          "description": "`front`: the hero's own SVG looks at the viewer. A crossing act then needs the view its direction shows (sideways: `side`, away from the viewer: `back`), so the hero never slides sideways facing the viewer. Absent: the hero is drawn the same from every direction. Added in assets/v1.5 (T20).",
+          "const": "front"
+        },
+        "views": {
+          "description": "Other views of the hero: `side` (looks right; drawn mirrored when it walks left) and `back` (seen from behind). Each is an SVG with its own rig, parts and movements; a crossing act draws the view its direction shows while the movement plays, and the hero's own SVG (front) when it stands. Added in assets/v1.5 (T20).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "side": { "$ref": "#/$defs/view" },
+            "back": { "$ref": "#/$defs/view" }
+          }
         }
+      }
+    },
+    "view": {
+      "description": "One view of a hero: the same shape as the hero's art, rig, parts and movements. The rig's viewbox equals the hero's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["svg", "rig"],
+      "properties": {
+        "svg": { "$ref": "#/$defs/path" },
+        "rig": { "$ref": "#/$defs/hero/properties/rig" },
+        "parts": { "$ref": "#/$defs/hero/properties/parts" },
+        "moves": { "$ref": "#/$defs/hero/properties/moves" }
       }
     },
     "act": {

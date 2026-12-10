@@ -12,7 +12,7 @@ import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
 import { actAt, turnsAt } from "./move";
 import { poseOf, speaking } from "./pose";
-import { stageOf } from "./stage";
+import { stageOf, viewOf } from "./stage";
 import { look, span } from "./transition";
 import type { Shot, Timeline } from "./types";
 
@@ -76,17 +76,22 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
             const hero = heroes[who];
             const line = speaking(who, shot.lines, frame);
             const act = actAt(shot, who, frame);
-            const movement = act ? hero.moves?.[act.move] : undefined;
-            const pose = poseOf(hero.rig, line, frame);
+            // A hero that faces the viewer draws the view its crossing shows while it walks
+            // (T20), mirrored when it goes left; standing, it is the hero's own art.
+            const way = act?.from && act.to && hero.facing === "front" ? viewOf(act.from, act.to) : "front";
+            const art = way === "front" ? hero : (hero.views?.[way] ?? hero);
+            const movement = act ? art.moves?.[act.move] : undefined;
+            const pose = poseOf(art.rig, line, frame);
+            const flip = hero.facing === "front" ? way === "side" && spot.flip : spot.flip;
             return (
               <Hero
                 key={who}
-                svg={hero.svg}
-                rig={hero.rig}
+                svg={art.svg}
+                rig={art.rig}
                 // A moving hero's idle head sway stops: the movement owns its parts.
                 pose={act && !line ? { ...pose, head: 0 } : pose}
                 move={act && movement ? turnsAt(movement, frame - act.start) : null}
-                flip={spot.flip}
+                flip={flip}
                 style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
               />
             );

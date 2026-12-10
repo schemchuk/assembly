@@ -239,7 +239,7 @@ def dress(
         "heroes": {
             who: {
                 key: heroes[who][key]
-                for key in ("svg", "rig", "poses", "parts", "moves")
+                for key in ("svg", "rig", "poses", "parts", "moves", "facing", "views")
                 if key in heroes[who]
             }
             for who in sorted(drawn)

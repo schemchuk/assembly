@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <!-- The side view of the sample rig (assets/v1.5 views, T20): looks to the right, so a hero
+       walking left is drawn mirrored. Made for this repo, CC0-1.0.
+       Parts back to front: leg-back, arm-back, body, head, leg-front, arm-front.
+       Points: neck 150,165; shoulders 150,188; hips 144,296 and 156,296; knees 144,342 and 156,342. -->
+  <g id="leg-back" fill="#2f2c3b">
+    <rect x="130" y="292" width="28" height="96" rx="13"/>
+    <ellipse cx="146" cy="388" rx="26" ry="9"/>
+  </g>
+  <g id="arm-back">
+    <rect x="136" y="178" width="26" height="104" rx="13" fill="#2b7a78"/>
+    <circle cx="149" cy="286" r="14" fill="#e2b48e"/>
+  </g>
+  <g id="body">
+    <rect x="118" y="166" width="64" height="140" rx="30" fill="#3aafa9"/>
+    <rect x="120" y="268" width="60" height="14" fill="#2b7a78"/>
+  </g>
+  <g id="head">
+    <circle cx="150" cy="105" r="62" fill="#f2c7a0"/>
+    <path d="M206 112 Q232 118 208 136Z" fill="#f2c7a0"/>
+    <path d="M88 100 Q92 36 150 38 Q204 38 210 88 Q186 64 150 70 Q116 66 88 100Z" fill="#5c3d2e"/>
+    <circle cx="180" cy="102" r="8" fill="#222"/>
+    <path d="M178 136 Q192 142 204 134" fill="none" stroke="#7a2e2e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="leg-front" fill="#3d3a4b">
+    <rect x="142" y="292" width="28" height="96" rx="13"/>
+    <ellipse cx="160" cy="388" rx="26" ry="9"/>
+  </g>
+  <g id="arm-front">
+    <rect x="137" y="178" width="26" height="104" rx="13" fill="#3aafa9"/>
+    <circle cx="150" cy="286" r="14" fill="#f2c7a0"/>
+  </g>
+</svg>
