@@ -1,0 +1,2 @@
+# A dummy test key that looked like a Stripe token; replaced in the next commit (G03).
+06cf33e6076a2e22fe40bebd5932e50a86446677:tests/test_generate.py:stripe-access-token:23

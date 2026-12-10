@@ -20,7 +20,7 @@ from assembly.generate import (
 )
 from conftest import NetworkBlocked
 
-KEY = "sk_test_0123456789abcdef"
+KEY = "dummy-key-for-the-tests-0123456789"
 
 
 def tone_mp3() -> bytes:
