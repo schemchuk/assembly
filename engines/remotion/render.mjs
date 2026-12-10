@@ -6,7 +6,7 @@
 // Usage: node render.mjs <job.json>, the job being
 // {"props": "<timeline.json>", "public": "<dir>", "audio": "<wav>", "out": "<mp4>"}.
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
@@ -67,8 +67,11 @@ const serveUrl = await bundle({
   entryPoint: path.join(here, "src", "index.ts"),
   publicDir: job.public,
 });
-const browser = await openBrowser("chrome", { logLevel: "warn" });
+// The bundle is a folder under /tmp (about 45 MB); nothing else removes it, so it goes with
+// the run, whether the render ends or fails (T19).
+let browser = null;
 try {
+  browser = await openBrowser("chrome", { logLevel: "warn" });
   const common = { serveUrl, inputProps, puppeteerInstance: browser, logLevel: "warn" };
   const composition = await selectComposition({ ...common, id: "Reel" });
   await renderMedia({
@@ -98,5 +101,6 @@ try {
     throw new Error(`encoded ${frames.count()} of ${composition.durationInFrames} frames`);
   }
 } finally {
-  await browser.close({ silent: true });
+  await browser?.close({ silent: true });
+  rmSync(serveUrl, { recursive: true, force: true });
 }
