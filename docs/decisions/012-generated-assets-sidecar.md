@@ -1,6 +1,6 @@
 # 012 — A generated file carries its provenance in a sidecar
 
-Status: draft 2026-12-10 (gate 3, cycle 2).
+Status: accepted 2026-12-10 (gate 3, cycle 2).
 
 **Options.** (a) `<name>.gen.json` next to each generated WAV, in the consumer's assets
 folder, plus the usual `source` / `licence` / `commercial` / `ai_generated` fields in the

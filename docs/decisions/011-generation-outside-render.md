@@ -1,6 +1,6 @@
 # 011 — Generation is its own step, the render stays offline
 
-Status: draft 2026-12-10 (gate 3, cycle 2).
+Status: accepted 2026-12-10 (gate 3, cycle 2).
 
 **Options.** (a) `assembly sfx` and `assembly music` are separate commands that run before a
 render and leave files in the consumer's assets folder; (b) `assembly render` calls the

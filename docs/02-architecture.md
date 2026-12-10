@@ -168,8 +168,8 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     then exports its scenes as images, writes `assets.yaml`, and calls assembly for reel
     002 with its own renderer as fallback; those are Hivewood tasks in Hivewood's window.
 
-15. **Generated sound and music** (cycle 2, issue #15; ADR 011-013; draft, awaits his
-    "так"): two new CLI commands beside `render`, never part of it.
+15. **Generated sound and music** (cycle 2, issue #15; ADR 011-013; approved 2026-12-10, his
+    "так", gate 3): two new CLI commands beside `render`, never part of it.
     - `assembly sfx <id> --prompt ... [--duration s] [--loop]` and `assembly music --plan
       ... --assets ... --brief ...` call ElevenLabs (Python SDK `elevenlabs`; sound effects
       model `eleven_text_to_sound_v3`, music model `music_v2_5`, as the vendored skills

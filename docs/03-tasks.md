@@ -116,6 +116,87 @@ exists) pass in CI before merge. Order follows the producer's needs: the Hivewoo
   fix reel 002 needed here: #11. Open: the day's release (18:00 Berlin, reel 006, also
   rendered by assembly without fallback) to be seen run on time.
 
+## Cycle 2: generated sound and music (issue #15)
+
+Status: draft 2026-12-10, awaits his "так" (gate 4 of cycle 2). Source: spec cycle 2,
+architecture part 15, ADR 011-013. Ids `G01`..`G07` (the `T` ids stay free for the drawn-art
+track of issue #16). Same rules as above: one task per branch `feat/<id>-<slug>`, one PR,
+under ~400 changed non-test lines, CI green. No test calls the network. The first real
+ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the consumer's
+`.env`, never in this repo.
+
+## G01 — Vendored skills
+
+- `sound-effects` and `music` of `elevenlabs/skills` at commit `19f67eb4` into
+  `agents/skills/` (text and MIT licence only), listed in NOTICE with the commit; the usual
+  safety check read of every file before it lands (no scripts that run, no network
+  instructions beyond the documented API).
+- **Accept:** the two folders and licence are present and match the pinned commit; a test
+  fails if another skill of that repository or an executable file appears under them; the
+  hygiene test still passes.
+
+## G02 — `assets/v1.4` and `render/v1.1`
+
+- `music` entry `{id, audio, gain_db, duck_db, fade_s, start_s, end_s}` with rights fields;
+  `fallback` on `sound` and `music`; sidecar `<name>.gen.json` schema (source, model, prompt,
+  parameters, plan, date, credits, SHA-256, licence). Loader rules of ADR 012. Record
+  `render/v1.1` (additive): `generated`, `fallbacks`, `cost_credits`. Samples validate.
+- **Accept:** v1.0-v1.3 assets still load; a generated file without a sidecar, a sidecar
+  with `ai_generated: false`, a sidecar whose hash differs from its WAV, and an entry
+  without a licence are each refused naming the asset; a v1.1 record validates and an
+  old record still reads.
+
+## G03 — Generation core and fixtures
+
+- Interface `Generator` (sound, music) with an ElevenLabs implementation (`elevenlabs` SDK)
+  and a recorded-fixture implementation; key read only from the consumer's `.env` (no key:
+  clear error, nothing done); sidecar writer; mp3 or PCM output to 16-bit PCM WAV; a guard
+  that makes any unmocked network call fail a test.
+- Fixtures: a few short real calls recorded once into `tests/fixtures/` (generic prompts,
+  a few cents of credits, his "так" on the cap first).
+- **Accept:** with fixtures a prompt gives a valid WAV and sidecar; no `.env` gives the
+  error and writes nothing; the key never appears in a sidecar, log or exception text
+  (test greps for it); a test that calls the real client fails.
+
+## G04 — `assembly sfx`
+
+- `assembly sfx <id> --prompt ... [--duration] [--loop] [--assets DIR] [--force]`; reuse of
+  an existing id with a matching prompt makes no call; prints the `sounds:` YAML entry;
+  `--list` reads a consumer's sound list and makes each missing sound once.
+- **Accept:** second run with the same id makes zero calls; a changed prompt without
+  `--force` refuses; the WAV passes the timing stage's 16-bit PCM check; a generation error
+  exits non-zero, writes nothing partial and is not retried silently.
+
+## G05 — `assembly music`
+
+- `assembly music --plan P --assets A --brief "mood, tempo" [--force]`: length from the
+  timeline's total, instrumental on by default, optional cue points; refuses a length over
+  the API's limit with a clear message (looping comes later); prints the `music:` entry.
+- **Accept:** the bed's length equals the timeline's within a frame; the brief and length
+  are in the sidecar; same id and brief reuse the file with no call.
+
+## G06 — Render: bed, ducking, fallbacks, record
+
+- Engine audio stage mixes the bed with the ducking envelope of ADR 013 (windows from the
+  timeline), fades and `start_s` / `end_s`; missing generated sound or bed falls back
+  (`fallback` sound, else none) and is named in `fallbacks`; `generated` and `cost_credits`
+  in the record; `assembly check` warns about missing generated files.
+- **Accept:** same plan and assets render to the same bytes twice (T10 holds with a bed);
+  audio length equals video length; measured bed level is lower under a voice line than
+  between lines by about `duck_db`; with the bed file removed the render succeeds, exits 0
+  and the record names the fallback and reason; the render makes no network call and runs
+  with no key.
+
+## G07 — Hivewood acceptance
+
+- Depends on Hivewood's own tasks in Hivewood's window (its nine sounds listed for `sfx`, a
+  music brief, `assets.yaml` entries added). Here: fix whatever the run reveals, in assembly
+  only, and record the result.
+- **Accept:** spec criterion 15: a Hivewood reel renders with its nine sounds made by
+  `assembly sfx` and a music bed under the voice; the record lists every generated file with
+  its licence and `ai_generated: true`; the daily release ran on time; credits used are in
+  the record.
+
 ## After v1 (not tasks yet)
 
 16:9 long narrated renders with stills and clips; then generation adapters (TTS, music,

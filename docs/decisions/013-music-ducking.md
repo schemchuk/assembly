@@ -1,6 +1,6 @@
 # 013 — Ducking is computed from the timeline, not from loudness
 
-Status: draft 2026-12-10 (gate 3, cycle 2).
+Status: accepted 2026-12-10 (gate 3, cycle 2).
 
 **Options.** (a) Gain envelope built from the timeline's voice windows (every line's first
 and last frame): the bed drops by `duck_db` while a line plays, with a fixed attack and
