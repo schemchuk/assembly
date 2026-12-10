@@ -38,7 +38,7 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   project's own. Hivewood's daily cycle renders through assembly, own render as fallback.
 - **Cycle 2 done:** G01 (`agents/skills/`: ElevenLabs `sound-effects` and `music` skills at
   `19f67eb4`, text only, pinned by `tests/test_vendored_skills.py`; `agents/` is excluded from
-  ruff so the files stay byte for byte) PR pending.
+  ruff so the files stay byte for byte) PR #20.
 - **Next step (cycle 2):** G02 on `feat/G02-assets-v14`, then G03..G07 in order, one
   task per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
