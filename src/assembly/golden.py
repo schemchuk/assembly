@@ -1,13 +1,15 @@
 """Golden frames (ADR 009): chosen stills of the generic samples against stored PNGs.
 
-``samples/`` holds a sample hero, scene, voice, sound and three plans made for this repo
+``samples/`` holds a sample hero, scene, voice, sound and four plans made for this repo
 (CC0-1.0).
 Each plan goes the real way (load, check, timing, the render's timeline) and the engine
 renders its frames; each is compared with ``tests/golden/<name>.png``. ``plan.json`` gives
 the frames named in ``FRAMES`` (heroes, T07); ``camera.json`` has one shot per size, angle
 and move (T08), and ``camera_frames`` names the middle of each size and angle shot and the
-start, middle and end of each move shot; ``transitions.json`` has one shot per transition
-(T09), and ``transition_frames`` names each join mid-way and the captions, line and word.
+start, middle and end of each move shot; ``walk.json`` has a rig walking in place (T13): the
+four phases of ``walk`` and the fifth frame, which equals the first; ``transitions.json``
+has one shot per transition (T09), and ``transition_frames`` names each join mid-way and the
+captions, line and word.
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -43,6 +45,8 @@ GOLDEN = ROOT / "tests" / "golden"
 PLAN = SAMPLES / "plan.json"
 CAMERA = SAMPLES / "camera.json"
 TRANSITIONS = SAMPLES / "transitions.json"
+WALK = SAMPLES / "walk.json"
+RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -95,7 +99,8 @@ def sample_timeline(
 ) -> tuple[dict[str, Any], assets_mod.Assets]:
     """The engine's timeline for a sample plan, the way `assembly render` builds it."""
     found_plan = plan_mod.load(plan_path)
-    found = assets_mod.load(assets_path or SAMPLES / "assets.yaml")
+    default = RIG_ASSETS if plan_path == WALK else SAMPLES / "assets.yaml"
+    found = assets_mod.load(assets_path or default)
     problems = check(found_plan, found, DEFAULT)
     if problems:
         raise ValueError("; ".join(problems))
@@ -143,7 +148,16 @@ def transition_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return out
 
 
-PLANS = {"plan": PLAN, "camera": CAMERA, "transitions": TRANSITIONS}
+def walk_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the walk plan: ``walk-1``..``walk-<n>`` at each phase of the movement,
+    and ``walk-<n+1>``, the cycle's end, which must equal ``walk-1`` (a closed loop)."""
+    act = next(a for shot in timeline["shots"] for a in shot.get("acts", []))
+    move = timeline["heroes"][act["who"]]["moves"][act["move"]]
+    count = len(move["phases"])
+    return {f"walk-{k + 1}": act["start"] + k * move["cycle"] // count for k in range(count + 1)}
+
+
+PLANS = {"plan": PLAN, "camera": CAMERA, "transitions": TRANSITIONS, "walk": WALK}
 
 
 def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
@@ -151,11 +165,13 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return camera_frames(timeline)
     if plan_path == TRANSITIONS:
         return transition_frames(timeline)
+    if plan_path == WALK:
+        return walk_frames(timeline)
     return FRAMES
 
 
 def all_frames() -> dict[str, int]:
-    """Every golden frame name (all three plans)."""
+    """Every golden frame name (all four plans)."""
     out: dict[str, int] = {}
     for path in PLANS.values():
         out.update(frames_of(path, sample_timeline(plan_path=path)[0]))
@@ -176,7 +192,7 @@ def render_frames(
 
 
 def render_all(out: Path) -> dict[str, Path]:
-    """Every golden frame of the three plans, rendered to ``out``."""
+    """Every golden frame of the four plans, rendered to ``out``."""
     pngs: dict[str, Path] = {}
     for name, path in PLANS.items():
         pngs.update(render_frames(out / name, plan_path=path))

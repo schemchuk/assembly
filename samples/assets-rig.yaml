@@ -35,6 +35,8 @@ heroes:
     licence: CC0-1.0
     commercial: true
     ai_generated: false
+acts:
+  - { hero: walker, move: walk, shot: w1 }
 scenes:
   - id: meadow
     image: scenes/layers/ground.svg

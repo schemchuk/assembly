@@ -234,6 +234,7 @@ The consumer is Hivewood (its T51 writes the new assets; its T43 is the pilot). 
 generic CC0 rigs made in this repo, never a consumer's heroes.
 
 ## T12 — `assets/v1.5`: rig-driven parts and points
+- **Done** (2026-12-10, PR #32).
 - `hero.parts`, `hero.points`, `hero.moves` and `scene.layers` in the schema and the loader;
   a hero without them loads as before; unknown or duplicate part ids, a point that a listed
   movement needs but is missing, and a layer file that does not exist fail by name.
@@ -242,6 +243,10 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   bad case fails with a clear message.
 
 ## T13 — The movement interpreter and `walk`
+- **Done** (2026-12-10, `feat/T13-walk-interpreter`). Shape: assets entry `acts: [{hero, move,
+  shot, at?, length?}]` (the plan stays unchanged; T14 adds `from`/`to` to it); `move.ts` blends
+  the phases with an eased step and closes a loop; `capabilities.movements`; walk needs a `leg*`
+  part. Golden: `walk-1`..`walk-4`, and `walk-5` rendered and compared equal to `walk-1`.
 - Depends on: T12. The Hero component reads the hero's parts, points and movement phases
   (blend, loop); `walk` on the sample rig; `assembly capabilities --json` lists `walk`;
   `assembly check` names a movement a hero does not list.

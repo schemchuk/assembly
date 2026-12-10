@@ -216,17 +216,40 @@ def dress(
     }
     return {
         **line,
+        "shots": [with_acts(shot, found, line["fps"]) for shot in line["shots"]],
         "scene": (
             {key: scene[key] for key in ("id", "image", "layers") if key in scene}
             if scene
             else None
         ),
         "heroes": {
-            who: {key: heroes[who][key] for key in ("svg", "rig", "poses")}
+            who: {
+                key: heroes[who][key]
+                for key in ("svg", "rig", "poses", "parts", "moves")
+                if key in heroes[who]
+            }
             for who in sorted(drawn)
             if who in heroes
         },
     }
+
+
+def with_acts(shot: dict[str, Any], found: assets_mod.Assets, fps: int) -> dict[str, Any]:
+    """The shot with the movements its heroes play (assets/v1.5 acts), in absolute frames,
+    clipped to the shot. A shot without acts is returned as it is."""
+    acts = []
+    for act in found.items("acts"):
+        if act["shot"] != shot["id"]:
+            continue
+        start = shot["start"] + round(act.get("at", 0) * fps)
+        end = shot["start"] + shot["frames"]
+        if "length" in act:
+            end = min(end, start + max(1, round(act["length"] * fps)))
+        if start < end:
+            acts.append(
+                {"who": act["hero"], "move": act["move"], "start": start, "frames": end - start}
+            )
+    return {**shot, "acts": acts} if acts else shot
 
 
 def publish(video: Path, out: Path) -> None:

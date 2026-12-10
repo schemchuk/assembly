@@ -10,6 +10,7 @@ import {
 import { camera, layerStyle } from "./camera";
 import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
+import { actAt, turnsAt } from "./move";
 import { poseOf, speaking } from "./pose";
 import { spots } from "./stage";
 import { look, span } from "./transition";
@@ -57,15 +58,24 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
           ) : null}
         </div>
         <div style={layerStyle(view.heroes, width, height)}>
-          {order.map(([who, spot]) => (
-            <Hero
-              key={who}
-              svg={heroes[who].svg}
-              rig={heroes[who].rig}
-              pose={poseOf(heroes[who].rig, speaking(who, shot.lines, frame), frame)}
-              style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
-            />
-          ))}
+          {order.map(([who, spot]) => {
+            const hero = heroes[who];
+            const line = speaking(who, shot.lines, frame);
+            const act = actAt(shot, who, frame);
+            const movement = act ? hero.moves?.[act.move] : undefined;
+            const pose = poseOf(hero.rig, line, frame);
+            return (
+              <Hero
+                key={who}
+                svg={hero.svg}
+                rig={hero.rig}
+                // A moving hero's idle head sway stops: the movement owns its parts.
+                pose={act && !line ? { ...pose, head: 0 } : pose}
+                move={act && movement ? turnsAt(movement, frame - act.start) : null}
+                style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
+              />
+            );
+          })}
         </div>
       </AbsoluteFill>
       {join.black > 0 ? (

@@ -250,6 +250,11 @@ Source: spec cycle 3 (F9-F12), ADR 014.
   the new fields take today's path unchanged (golden frames guard it).
 - **Movement data:** `{cycle, phases: [{part: degrees, ..., lift, sway}]}`; a part's own
   animation (a tail) is a second, independent movement on the same hero.
+- **Acts (T13):** `assets.acts` entries `{hero, move, shot, at, length}` say who plays which
+  movement in which plan shot; `render.dress` turns them into `shot.acts` in absolute frames and
+  gives each hero its `parts` and `moves`. `engines/remotion/src/move.ts` is the interpreter,
+  `Hero` turns each part by `rig.points[part].pivot` (head and arms keep neck, front, back).
+  A moving hero's idle head sway stops; a line's gesture still plays under it.
 - **Crossing the frame:** the entry's `from` and `to` are the plan's `where` words;
   position is an eased interpolation over the entry's length; the movement plays on top.
 - **Layers:** each layer is one file on the frame canvas; the scene stacks them far to

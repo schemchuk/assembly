@@ -30,6 +30,7 @@ export type Shot = {
   move: string;
   transition: string;
   frame: Member[];
+  acts?: Act[];
   action: string;
   lines: Line[];
   in: Join; // how the shot comes in: the previous shot's transition
@@ -64,9 +65,26 @@ export type Rig = {
   blink?: number;
   holds?: boolean;
   head_width?: number; // viewBox units, centred on the neck
+  points?: Record<string, Record<string, Point>>; // per part: `pivot`, `knee`, ...
 };
 
-export type HeroAsset = { svg: string; rig: Rig; poses: string[] };
+// A movement as data (assets/v1.5): phases of turns by part id (degrees), `lift`, `sway`.
+export type Movement = {
+  cycle: number; // frames for one pass through the phases
+  loop?: boolean; // default true; false plays once and holds the last phase
+  phases: Record<string, number>[];
+};
+
+// A hero plays a movement over these absolute frames of a shot.
+export type Act = { who: string; move: string; start: number; frames: number };
+
+export type HeroAsset = {
+  svg: string;
+  rig: Rig;
+  poses: string[];
+  parts?: string[];
+  moves?: Record<string, Movement>;
+};
 
 export type Timeline = {
   format: number;
