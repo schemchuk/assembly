@@ -229,3 +229,39 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
 
 - Exact field lists of `assets/v1` and `render/v1` (written as schemas in the first tasks).
 - The 2D camera math per size, angle and move, verified by golden frames.
+
+## Part 16: drawn-art rigs, movements and layers (cycle 3, approved 2026-12-10)
+
+Source: spec cycle 3 (F9-F12), ADR 014.
+
+```
+ consumer rig file (parts, points, movements)   consumer scene layers + still
+            \                                       /
+             -> assets/v1.5 (hero.parts, hero.points, hero.moves, entry.move,
+                              scene.layers) ->  assembly.assets.load / check
+                                                     |
+                      engines/remotion: Hero reads parts + points + movement data
+                      Scene stacks layers (parallax from the camera move)
+```
+
+- **Hero:** today's component turns five named groups. It becomes driven by the hero's own
+  list: the turns come from the hero's points and the movement's phases (an eased blend of
+  phase i to i+1, the last phase blends into the first, so a loop closes). Heroes without
+  the new fields take today's path unchanged (golden frames guard it).
+- **Movement data:** `{cycle, phases: [{part: degrees, ..., lift, sway}]}`; a part's own
+  animation (a tail) is a second, independent movement on the same hero.
+- **Crossing the frame:** the entry's `from` and `to` are the plan's `where` words;
+  position is an eased interpolation over the entry's length; the movement plays on top.
+- **Layers:** each layer is one file on the frame canvas; the scene stacks them far to
+  near; a camera move offsets layer k by `strength * depth_k`, with `parallax` a profile
+  number (default small, 0 turns it off). No layers: the still, as today.
+- **Capabilities and check:** extended with movements and rig features; a missing capability
+  fails loudly by id (ADR 005 holds).
+- **Golden frames:** the four phases of `walk` on a generic sample rig, each other movement
+  once, a layered scene under a move; the regenerate script of ADR 009 stays.
+- **Sound** is cycle 2 (ADR 011-013) and untouched.
+
+### Open for gate 4 (cycle 3)
+
+- Exact fields of `assets/v1.5` (written as the schema in T12).
+- Depth values of layers when the consumer gives none (equal steps from far to near).

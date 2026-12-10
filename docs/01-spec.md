@@ -195,3 +195,54 @@ Engine and vendor: ElevenLabs, on the paid plan he took on 2026-12-10.
 - How Hivewood's renderer code moves into the adapter without its heroes.
 - How golden frames are compared (tolerance) and where samples live.
 - How the "one render at a time" lock and timeouts work on his PC.
+
+## Cycle 3: drawn-art rigs, movements and layered scenes (2026-12-10, issue #16)
+
+Status: approved 2026-12-10 (his "так", gate 2 of cycle 3). Source: interview round 4 and the
+consumer's approved spec (its F21-F31) and ADR 009.
+
+### F9. Rig-driven heroes
+
+- A hero in `assets/v1.5` lists its own part ids and the points its movements turn around
+  (neck, shoulders, hips, knees, and any extra point). A hero without the new fields is
+  drawn as before (the five poses, the fixed part list).
+- A rig may hold a part in place (a held prop) and may animate a part on its own (a tail),
+  independent of the movement that is playing.
+
+### F10. Movements as data
+
+- A movement is a looped or one-shot set of per-part turns, lifts and sways over a few
+  phases, written in the consumer's rig file and passed in `assets`; assembly interprets it.
+- `walk` first (four phases, opposite legs and arms); then `wave`, `sit`, `carry`,
+  `look_around`, `hands_on_hips`, `head_shake`. A quadruped rig has its own walk (four beats).
+- `assembly capabilities --json` lists the movements it can interpret and the rig features
+  (held part, own-animation part, quadruped); `assembly check` names a movement or a part a
+  plan or assets ask for and assembly cannot draw, by id, before the render.
+
+### F11. A hero crosses the frame
+
+- An assets entry gives a hero's movement with start and end `where`, start time and length;
+  the hero moves between the two while the movement plays. The plan's `shotplan` is unchanged.
+
+### F12. Layered scenes and times of day
+
+- A scene in `assets/v1.5` may list ordered layers (far to near, each a file on the frame
+  canvas) and a flat still. With layers, camera moves shift each layer by depth (parallax);
+  without, the still is used as today.
+- A time of day is part of a scene's id; assembly does not interpret it.
+
+### Acceptance criteria (cycle 3)
+
+17. A reel with a drawn human rig walking in, speaking and walking out renders through
+    assembly; the same assets render by the consumer's own renderer, and golden frames of
+    the walk agree between the two within the tolerance.
+18. An assets file without the new fields renders exactly as before (the cycle 1 and 2
+    golden frames and records are unchanged).
+19. A movement or part the engine cannot draw is named by `assembly check` before any render.
+20. A layered scene under a camera move shows parallax; the same scene as a still does not.
+
+### Constraints (cycle 3)
+
+- Public repo: craft only. Generic sample rigs (CC0) made for this repo; none of a consumer's
+  heroes, art or names.
+- No new paid service; no network call in tests.
