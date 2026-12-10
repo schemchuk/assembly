@@ -18,6 +18,8 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator, ValidationError
 
+from assembly import sidecar
+
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 CONTRACT = re.compile(r"^assets/v(\d+)(?:\.\d+)?$")
 
@@ -29,6 +31,7 @@ KINDS = {
     "clips": "clip",
     "voice": "voice line",
     "sounds": "sound",
+    "music": "music",
 }
 # Fields holding a file path, per kind (scene layers are handled on their own).
 FILE_FIELDS = {
@@ -38,7 +41,9 @@ FILE_FIELDS = {
     "clips": ("video",),
     "voice": ("audio",),
     "sounds": ("audio",),
+    "music": ("audio",),
 }
+GENERATED = ("sounds", "music")  # kinds a generation command may make (ADR 012)
 HERO_PARTS = (
     "legs",
     "arm-back",
@@ -177,6 +182,12 @@ def rule_problems(
                 yield from path_problems(where, rel, source, root, check_files)
             if kind == "heroes" and check_files:
                 yield from hero_part_problems(where, item["svg"], source, root)
+            if kind in GENERATED:
+                yield from fallback_problems(where, doc, kind, item)
+                if check_files:
+                    yield from generated_problems(where, item, source, root)
+            if kind == "music" and item.get("end_s", float("inf")) <= item.get("start_s", 0):
+                yield f"{where}: end_s must be after start_s"
             if kind == "voice" and "words" in item:
                 yield from word_problems(where, item["text"], item["words"])
 
@@ -214,3 +225,39 @@ def word_problems(where: str, text: str, words: list[dict[str, Any]]) -> Iterato
             yield f"{where}: word {word['text']!r} at {word['start_s']}s is out of order"
             return
         previous = word["start_s"]
+
+
+def fallback_problems(
+    where: str, doc: dict[str, Any], kind: str, item: dict[str, Any]
+) -> Iterator[str]:
+    """A fallback names another sound of the project, never the asset itself."""
+    name = item.get("fallback")
+    if name is None:
+        return
+    if kind == "sounds" and name == item["id"]:
+        yield f"{where}: fallback is the sound itself"
+    elif name not in {sound["id"] for sound in doc.get("sounds", [])}:
+        yield f"{where}: fallback {name!r} is not a sound of the project"
+
+
+def generated_problems(where: str, item: dict[str, Any], source: Path, root: Path) -> Iterator[str]:
+    """ADR 012: a generated file has a sidecar that matches it, and says so in its entry.
+
+    An entry is generated when its file has a sidecar, or when it says it comes from
+    ElevenLabs or lies in a ``generated`` folder."""
+    rel = item["audio"]
+    full = (source.parent / rel).resolve()
+    if not full.is_relative_to(root) or not full.is_file():
+        return  # already reported by path_problems
+    has_sidecar = sidecar.path_for(full).is_file()
+    claims = (
+        item["source"].strip().lower().startswith("elevenlabs")
+        or "generated" in (PurePosixPath(rel).parts[:-1])
+    )
+    if not has_sidecar:
+        if claims:
+            yield f"{where}: generated file {rel!r} has no sidecar {sidecar.path_for(full).name!r}"
+        return
+    if not item["ai_generated"]:
+        yield f"{where}: ai_generated is false but {rel!r} has a sidecar (generated file)"
+    yield from sidecar.problems(where, full)

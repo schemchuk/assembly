@@ -25,7 +25,12 @@
     "stills": { "type": "array", "items": { "$ref": "#/$defs/still" } },
     "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
     "voice": { "type": "array", "items": { "$ref": "#/$defs/voice_line" } },
-    "sounds": { "type": "array", "items": { "$ref": "#/$defs/sound" } }
+    "sounds": { "type": "array", "items": { "$ref": "#/$defs/sound" } },
+    "music": {
+      "description": "Music beds. Added in assets/v1.4.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/music" }
+    }
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
@@ -244,7 +249,39 @@
       "required": ["id", "audio"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "audio": { "$ref": "#/$defs/path" }
+        "audio": {
+          "description": "A WAV, 16-bit PCM, when generated (ADR 012: it then has <name>.gen.json next to it).",
+          "$ref": "#/$defs/path"
+        },
+        "fallback": {
+          "description": "Id of another of the project's sounds played when this one is missing at render time (ADR 011). Added in assets/v1.4.",
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "music": {
+      "description": "A music bed mixed under the voice and sounds; the plan does not name it (ADR 013). Defaults: gain_db -18, duck_db -10, fade_s 0.5, start_s 0, end_s the video's end. Added in assets/v1.4.",
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "audio"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "audio": { "$ref": "#/$defs/path" },
+        "gain_db": { "description": "Level of the bed in dB.", "type": "number", "minimum": -80, "maximum": 0 },
+        "duck_db": {
+          "description": "A further drop in dB while a voice line plays.",
+          "type": "number",
+          "minimum": -60,
+          "maximum": 0
+        },
+        "fade_s": { "description": "Fade in at the start and out at the end.", "$ref": "#/$defs/seconds" },
+        "start_s": { "description": "Where in the video the bed starts.", "$ref": "#/$defs/seconds" },
+        "end_s": { "description": "Where in the video the bed ends; after start_s.", "$ref": "#/$defs/seconds" },
+        "fallback": {
+          "description": "Id of one of the project's sounds played when the bed is missing; absent: no music.",
+          "$ref": "#/$defs/id"
+        }
       }
     }
   }

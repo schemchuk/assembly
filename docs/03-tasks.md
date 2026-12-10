@@ -148,6 +148,10 @@ ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the
   with `ai_generated: false`, a sidecar whose hash differs from its WAV, and an entry
   without a licence are each refused naming the asset; a v1.1 record validates and an
   old record still reads.
+- **Result (2026-12-10):** a generated entry is one whose file has a sidecar, or whose source
+  starts with `elevenlabs`, or whose path lies in a `generated` folder. `fallback` names
+  another sound of the project. Sidecar read side: `assembly.sidecar`; the writer is G03.
+  `record.CONTRACT` stays `render/v1` until G06 writes the new fields.
 
 ## G03 — Generation core and fixtures
 

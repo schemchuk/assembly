@@ -1,0 +1,121 @@
+{
+  "contract": "render/v1.1",
+  "render_id": "r-20261205T090000Z-a1b2c3",
+  "status": "ok",
+  "project": "sample",
+  "plan": {
+    "id": "plan-sample-001-lively-comedy-1",
+    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "contracts": {
+    "shotplan": "shotplan/v1",
+    "assets": "assets/v1.4",
+    "render": "render/v1.1"
+  },
+  "assets": [
+    {
+      "kind": "hero",
+      "id": "sample-hero",
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source": "made for assembly's samples",
+      "licence": "CC0-1.0",
+      "commercial": true,
+      "ai_generated": false,
+      "third_party": true
+    },
+    {
+      "kind": "scene",
+      "id": "sample-yard",
+      "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "source": "made by the project",
+      "licence": "own",
+      "commercial": true,
+      "ai_generated": true,
+      "third_party": false
+    },
+    {
+      "kind": "sound",
+      "id": "gate-creak",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "source": "elevenlabs",
+      "licence": "ElevenLabs Starter terms",
+      "commercial": true,
+      "ai_generated": true,
+      "third_party": true
+    },
+    {
+      "kind": "music",
+      "id": "bed",
+      "hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "source": "elevenlabs",
+      "licence": "ElevenLabs Starter terms",
+      "commercial": true,
+      "ai_generated": true,
+      "third_party": true
+    }
+  ],
+  "engine": {
+    "name": "remotion-2d",
+    "version": "0.1.0",
+    "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "assembly_version": "0.1.0",
+  "output": {
+    "file": "sample-001.mp4",
+    "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "duration_s": 12.4,
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "retimed": [
+    {
+      "shot_id": "s2",
+      "planned_s": 3.0,
+      "real_s": 3.4
+    }
+  ],
+  "started_at": "2026-12-05T09:00:00+00:00",
+  "finished_at": "2026-12-05T09:02:30+00:00",
+  "wall_minutes": 2.5,
+  "machine": "render-box",
+  "cost_eur": 0,
+  "failures": [],
+  "release_blocked": false,
+  "generated": [
+    {
+      "kind": "sound",
+      "id": "gate-creak",
+      "source": "elevenlabs",
+      "model": "eleven_text_to_sound_v3",
+      "prompt": "old wooden gate creaking open",
+      "plan": "starter",
+      "date": "2026-12-10T10:00:00+00:00",
+      "licence": "ElevenLabs Starter terms",
+      "credits": 40,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "kind": "music",
+      "id": "bed",
+      "source": "elevenlabs",
+      "model": "music_v2_5",
+      "prompt": "calm folk bed, slow",
+      "plan": "starter",
+      "date": "2026-12-10T10:05:00+00:00",
+      "licence": "ElevenLabs Starter terms",
+      "credits": 600,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ],
+  "fallbacks": [
+    {
+      "kind": "sound",
+      "id": "door-knock",
+      "fallback": "gate-creak",
+      "reason": "generated file missing: generated/sfx/door-knock.wav"
+    }
+  ],
+  "cost_credits": 640
+}

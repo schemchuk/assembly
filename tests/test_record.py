@@ -24,6 +24,24 @@ def sample(name: str) -> dict[str, Any]:
     return result
 
 
+GENERATED = json.loads((SAMPLES / "render-generated.json").read_text(encoding="utf-8"))
+
+
+def test_v11_record_validates_and_old_records_still_read() -> None:
+    record.validate(copy.deepcopy(GENERATED))
+    assert set(GENERATED) - set(OK) == {"generated", "fallbacks", "cost_credits"}
+    record.validate(copy.deepcopy(OK))  # no new field needed
+
+
+def test_v11_fields_are_checked() -> None:
+    bad = copy.deepcopy(GENERATED)
+    del bad["generated"][0]["prompt"]
+    bad["cost_credits"] = -1
+    found = record.problems(bad)
+    assert any("prompt" in line for line in found)
+    assert any("cost_credits" in line for line in found)
+
+
 @pytest.mark.parametrize("name", ["ok", "failed"])
 def test_samples_validate(name: str) -> None:
     record.validate(sample(name))
