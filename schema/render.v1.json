@@ -132,7 +132,22 @@
         }
       }
     },
-    "release_blocked": { "description": "True when the video must not be published.", "type": "boolean" }
+    "release_blocked": { "description": "True when the video must not be published.", "type": "boolean" },
+    "generated": {
+      "description": "Generated files the render used, read from their sidecars (ADR 012). Added in render/v1.1.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/generated" }
+    },
+    "fallbacks": {
+      "description": "Each substitution made because a generated file was missing. Added in render/v1.1.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/fallback" }
+    },
+    "cost_credits": {
+      "description": "Sum of the credits in the sidecars of the generated files used. Added in render/v1.1.",
+      "type": "number",
+      "minimum": 0
+    }
   },
   "allOf": [
     {
@@ -172,7 +187,7 @@
       "additionalProperties": false,
       "required": ["kind", "id", "hash", "source", "licence", "commercial", "ai_generated", "third_party"],
       "properties": {
-        "kind": { "enum": ["hero", "scene", "still", "clip", "voice", "sound"] },
+        "kind": { "enum": ["hero", "scene", "still", "clip", "voice", "sound", "music"] },
         "id": { "$ref": "#/$defs/id" },
         "hash": {
           "description": "SHA-256 of the asset's file; for a scene with layers, over the image and its layers in order.",
@@ -183,6 +198,37 @@
         "commercial": { "type": "boolean" },
         "ai_generated": { "type": "boolean" },
         "third_party": { "type": "boolean" }
+      }
+    },
+    "generated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "source", "model", "prompt", "plan", "date", "licence", "credits", "sha256"],
+      "properties": {
+        "kind": { "enum": ["sound", "music"] },
+        "id": { "$ref": "#/$defs/id" },
+        "source": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "prompt": { "type": "string", "minLength": 1 },
+        "plan": { "description": "The account's plan when it was made.", "type": "string", "minLength": 1, "maxLength": 200 },
+        "date": { "type": "string", "format": "date-time" },
+        "licence": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "credits": { "type": "number", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "fallback", "reason"],
+      "properties": {
+        "kind": { "enum": ["sound", "music"] },
+        "id": { "description": "The missing generated asset.", "$ref": "#/$defs/id" },
+        "fallback": {
+          "description": "The sound that played instead, null when none.",
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 2000 }
       }
     }
   }

@@ -1,0 +1,38 @@
+# assets/v1.4 sample: sounds and a music bed made by `assembly sfx` / `assembly music`
+# (ADR 012: each WAV has a <name>.gen.json next to it), one with a fallback sound.
+# Generic names; the files themselves are not in this repo (paths are only validated here).
+contract: assets/v1.4
+project: sample-generated
+profiles:
+  short:
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+sounds:
+  - id: knock
+    audio: sounds/knock.ogg
+    source: made for the sample
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: gate-creak
+    audio: generated/sfx/gate-creak.wav
+    fallback: knock
+    source: elevenlabs
+    licence: ElevenLabs Starter terms
+    commercial: true
+    ai_generated: true
+music:
+  - id: bed
+    audio: generated/music/bed.wav
+    gain_db: -18
+    duck_db: -10
+    fade_s: 0.5
+    start_s: 0
+    end_s: 17.6
+    fallback: knock
+    source: elevenlabs
+    licence: ElevenLabs Starter terms
+    commercial: true
+    ai_generated: true

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schemchuk/assembly/schema/gen.v1.json",
+  "title": "gen/v1",
+  "description": "The sidecar <name>.gen.json next to a generated WAV (ADR 012): where the file came from and what it cost. Written by assembly's generation commands, read by the loader and the render record. ai_generated is always true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "id", "kind", "source", "model", "prompt", "parameters", "plan", "date", "credits", "sha256", "licence", "commercial", "ai_generated"],
+  "properties": {
+    "contract": { "const": "gen/v1" },
+    "id": { "description": "The sound or music id it was made for.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "kind": { "enum": ["sound", "music"] },
+    "source": { "const": "elevenlabs" },
+    "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "prompt": { "type": "string", "minLength": 1 },
+    "parameters": { "description": "What was asked besides the prompt: duration, loop, brief, length.", "type": "object" },
+    "plan": { "description": "The account's plan when it was made, e.g. starter.", "type": "string", "minLength": 1, "maxLength": 200 },
+    "date": { "type": "string", "format": "date-time" },
+    "credits": { "description": "Credits the call used.", "type": "number", "minimum": 0 },
+    "sha256": { "description": "SHA-256 of the WAV next to it.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "licence": { "description": "Read from the plan's terms for commercial use.", "type": "string", "minLength": 1, "maxLength": 200 },
+    "commercial": { "const": true },
+    "ai_generated": { "const": true }
+  }
+}

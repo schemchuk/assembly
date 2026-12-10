@@ -1,6 +1,8 @@
 """`assets/v1` loader (T02): samples validate; every refusal names the asset."""
 
 import copy
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -89,7 +91,7 @@ def test_there_are_samples_for_short_and_long() -> None:
 @pytest.mark.parametrize("sample", SAMPLE_FILES, ids=lambda p: p.stem)
 def test_every_sample_validates(sample: Path) -> None:
     assets = load(sample, check_files=False)
-    assert assets.doc["contract"] == "assets/v1"
+    assert assets.doc["contract"].startswith("assets/v1")
 
 
 def test_long_sample_covers_room_for_producer_channels() -> None:
@@ -263,3 +265,162 @@ def test_zero_aspect_is_refused(tmp_path: Path) -> None:
     doc = doc_with(profiles={"bad": {"aspect": "0:0", "width": 1080, "height": 1920, "fps": 30}})
     (problem,) = refused(project(tmp_path, doc))
     assert problem.startswith("profile 'bad': aspect: '0:0' does not match")
+
+
+# --- assets/v1.4: music, fallback, generated files with sidecars (G02) ---
+
+GEN_RIGHTS = {
+    "source": "elevenlabs",
+    "licence": "ElevenLabs Starter terms",
+    "commercial": True,
+    "ai_generated": True,
+}
+
+
+def sidecar_doc(wav: bytes, **changes: Any) -> dict[str, Any]:
+    doc: dict[str, Any] = {
+        "contract": "gen/v1",
+        "id": "thud",
+        "kind": "sound",
+        "source": "elevenlabs",
+        "model": "eleven_text_to_sound_v3",
+        "prompt": "a soft thud",
+        "parameters": {"duration_s": 1.0, "loop": False},
+        "plan": "starter",
+        "date": "2026-12-10T10:00:00+00:00",
+        "credits": 40,
+        "sha256": hashlib.sha256(wav).hexdigest(),
+        "licence": "ElevenLabs Starter terms",
+        "commercial": True,
+        "ai_generated": True,
+    }
+    doc.update(changes)
+    return doc
+
+
+def generated_project(tmp_path: Path, entry: dict[str, Any] | None = None, **side: Any) -> Path:
+    """BASE plus a generated sound `thud` and music bed `bed`, each with a sidecar."""
+    wav = b"RIFFwav"
+    doc = doc_with(
+        sounds=[
+            *BASE["sounds"],
+            {"id": "thud", "audio": "generated/sfx/thud.wav", "fallback": "creak", **GEN_RIGHTS},
+        ],
+        music=[{"id": "bed", "audio": "generated/music/bed.wav", "duck_db": -10, **GEN_RIGHTS}],
+    )
+    if entry:
+        doc["sounds"][1].update(entry)
+    path = project(tmp_path, doc)
+    for rel, kind, name in (
+        ("generated/sfx/thud", "sound", "thud"),
+        ("generated/music/bed", "music", "bed"),
+    ):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f"{rel}.wav").write_bytes(wav)
+        meta = sidecar_doc(wav, id=name, kind=kind, **(side if name == "thud" else {}))
+        (tmp_path / f"{rel}.gen.json").write_text(json.dumps(meta), encoding="utf-8")
+    return path
+
+
+def test_v14_sample_validates() -> None:
+    doc = load(SAMPLES / "assets-generated-9x16.yaml", check_files=False).doc
+    assert doc["contract"] == "assets/v1.4"
+    assert [m["id"] for m in doc["music"]] == ["bed"]
+
+
+def test_generated_sound_and_music_with_sidecars_load(tmp_path: Path) -> None:
+    assets = load(generated_project(tmp_path))
+    assert list(assets.by_id("music")) == ["bed"]
+    assert assets.by_id("sounds")["thud"]["fallback"] == "creak"
+
+
+def test_older_contracts_still_load(tmp_path: Path) -> None:
+    for minor in ("assets/v1", "assets/v1.1", "assets/v1.2", "assets/v1.3"):
+        assert load(project(tmp_path, doc_with(contract=minor))).doc["contract"] == minor
+
+
+def test_generated_file_without_sidecar_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path)
+    (tmp_path / "generated/sfx/thud.gen.json").unlink()
+    assert refused(path) == [
+        "sound 'thud': generated file 'generated/sfx/thud.wav' has no sidecar 'thud.gen.json'"
+    ]
+
+
+def test_elevenlabs_source_outside_generated_folder_needs_a_sidecar(tmp_path: Path) -> None:
+    path = generated_project(tmp_path, entry={"audio": "sounds/creak.ogg"})
+    (tmp_path / "sounds/creak.gen.json").unlink(missing_ok=True)
+    assert refused(path) == [
+        "sound 'thud': generated file 'sounds/creak.ogg' has no sidecar 'creak.gen.json'"
+    ]
+
+
+def test_sidecar_backed_entry_saying_not_ai_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path, entry={"ai_generated": False})
+    assert refused(path) == [
+        "sound 'thud': ai_generated is false but 'generated/sfx/thud.wav' has a sidecar "
+        "(generated file)"
+    ]
+
+
+def test_sidecar_with_ai_generated_false_is_refused(tmp_path: Path) -> None:
+    problems = refused(generated_project(tmp_path, ai_generated=False))
+    assert len(problems) == 1
+    assert problems[0].startswith("sound 'thud': sidecar 'thud.gen.json': ai_generated: ")
+
+
+def test_sidecar_hash_differing_from_the_wav_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path, sha256="0" * 64)
+    assert refused(path) == ["sound 'thud': sidecar 'thud.gen.json' hash differs from 'thud.wav'"]
+
+
+def test_sidecar_missing_a_field_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path)
+    side = tmp_path / "generated/music/bed.gen.json"
+    meta = json.loads(side.read_text(encoding="utf-8"))
+    del meta["prompt"]
+    side.write_text(json.dumps(meta), encoding="utf-8")
+    assert refused(path) == ["music 'bed': sidecar 'bed.gen.json': 'prompt' is a required property"]
+
+
+def test_unreadable_sidecar_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path)
+    (tmp_path / "generated/sfx/thud.gen.json").write_text("{", encoding="utf-8")
+    [problem] = refused(path)
+    assert problem.startswith("sound 'thud': sidecar 'thud.gen.json' cannot be read")
+
+
+def test_music_entry_without_licence_is_refused(tmp_path: Path) -> None:
+    path = generated_project(tmp_path)
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del doc["music"][0]["licence"]
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    assert refused(path) == ["music 'bed': no licence"]
+
+
+def test_music_levels_are_bounded(tmp_path: Path) -> None:
+    doc = doc_with(
+        music=[{"id": "bed", "audio": "sounds/creak.ogg", **RIGHTS, "ai_generated": False}]
+    )
+    doc["music"][0].update(duck_db=3)
+    assert refused(project(tmp_path, doc)) == [
+        "music 'bed': duck_db: 3 is greater than the maximum of 0"
+    ]
+
+
+def test_music_window_must_run_forward(tmp_path: Path) -> None:
+    doc = doc_with(
+        music=[{"id": "bed", "audio": "sounds/creak.ogg", **RIGHTS, "ai_generated": False}]
+    )
+    doc["music"][0].update(start_s=5, end_s=4)
+    assert refused(project(tmp_path, doc)) == ["music 'bed': end_s must be after start_s"]
+
+
+def test_fallback_must_name_another_sound(tmp_path: Path) -> None:
+    doc = doc_with()
+    doc["sounds"][0]["fallback"] = "creak"
+    assert refused(project(tmp_path, doc)) == ["sound 'creak': fallback is the sound itself"]
+    doc["sounds"][0]["fallback"] = "nope"
+    assert refused(project(tmp_path, doc, files=False), check_files=False) == [
+        "sound 'creak': fallback 'nope' is not a sound of the project"
+    ]
