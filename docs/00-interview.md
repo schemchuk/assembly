@@ -87,3 +87,55 @@ Answers (all as recommended):
 9. Hivewood keeps its own renderer as a fallback until reel 002 ships cleanly.
 10. Never: write or change words, keep heroes, publish, spend money, drop the AI flag,
     change contracts it does not own, block Hivewood's daily release.
+
+## Round 3 — generated sound and music (2026-12-10, issue #15; heads-up issue #16)
+
+Why a new round: the spec lists generation (TTS, music) as work after v1, and the producer
+now asks for it (issue #15): sound effects and music through ElevenLabs. A big change, so the
+gates run again for this cycle. Checked before asking: he moved the ElevenLabs account to a
+paid plan (Starter) on 2026-12-10; the terms of the plan for commercial use are to be read
+and recorded when the licence field is written. The API key is in his `.env` (git-ignored).
+
+Questions asked, each with a recommendation:
+
+1. **Scope:** `assembly sfx` and `assembly music` in one cycle, or sfx first?
+2. **Licence:** until the account has a commercial licence, only recorded fixtures?
+3. **API key:** only in the consumer's `.env`, spending in the render record?
+4. **Music under voice:** ducking by assembly in the audio track (`assets/v1.4`), no music
+   in the shot plan unless one bed is not enough?
+5. **Generation failure:** the render does not fail; it falls back to the consumer's own
+   sounds and no music, and the record names it?
+6. **Issue #16** (Hivewood's drawn-art track): not built now, only kept in mind for the rig
+   and layer formats until Hivewood closes its spec?
+
+Answers (all as recommended, with one change to 2):
+
+1. Together, as two tasks (sfx first: it replaces Hivewood's nine synthesized sounds).
+2. The paid plan is in place, so real generation for published videos is allowed once the
+   key is in the consumer's `.env`. Tests and CI still use recorded fixtures and never call
+   the API.
+3. Yes: key only in `.env`, credits per render into the record.
+4. Yes: assembly ducks the bed in the audio track; `shotplan` is touched only if needed.
+5. Yes, as a named exception to "never quietly simplify": always visible in the record.
+6. Yes: not built now, kept in mind.
+
+## Summary for gate 1, cycle 2 (generated sound and music; confirmed by his "так", 2026-12-10)
+
+1. `assembly sfx`: a prompt (plan `sound` text or a consumer's sound list) becomes a WAV in
+   the consumer's assets folder, with duration and loop options; a made sound is kept and
+   reused by id, never generated twice.
+2. `assembly music`: one instrumental bed per video from a brief (mood, tempo, length of the
+   video), optional cue points, ducked under the voice by assembly.
+3. Contract `assets/v1.4` gets a `music` entry; every generated file records source
+   `elevenlabs`, model, prompt, account plan, date and licence, and keeps `ai_generated`.
+4. Only `sound-effects` and `music` skills of `elevenlabs/skills` (MIT) are vendored, pinned
+   to a commit, after the usual safety check; no voice cloning, no dubbing.
+5. The key lives only in the consumer's `.env`; credits used go into the render record.
+6. A generation failure never fails a render: fallback to the consumer's own sounds and no
+   music, named in the record.
+7. Tests and CI use recorded fixtures only; real calls happen in the consumer's runs.
+8. `shotplan` (the director's) changes only through a PR there, if one bed is not enough.
+9. Accepted when a Hivewood reel renders with its nine sounds made by `assembly sfx` and a
+   music bed under the voice, the record lists every generated file with its licence, and
+   the daily release runs on time.
+10. Issue #16 (drawn art) is not in this cycle; its rig and layer needs are kept in mind.
