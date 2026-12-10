@@ -104,7 +104,10 @@ def timeline_files(timeline: dict[str, Any], assets: Assets) -> list[str]:
         files += [layer["image"] for layer in scene.get("layers", [])]
     heroes = assets.by_id("heroes")
     for shot in timeline["shots"]:
-        files += [heroes[m["who"]]["svg"] for m in shot["frame"] if m["who"] in heroes]
+        for m in shot["frame"]:
+            if m["who"] in heroes:
+                files.append(heroes[m["who"]]["svg"])
+                files += [v["svg"] for v in heroes[m["who"]].get("views", {}).values()]
         files += [line["audio"] for line in shot["lines"]]
     files += [cue["audio"] for cue in timeline["audio"]]
     if "music" in timeline:

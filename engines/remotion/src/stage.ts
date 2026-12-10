@@ -34,6 +34,18 @@ export type Crossing = {
   t: number;
 };
 
+// The view of a hero crossing from one word to another (T20; `assets.view_of` is the same):
+// sideways across the frame `side`, toward the viewer `front`, away from the viewer `back`.
+export const viewOf = (
+  from: Exclude<Where, "off_screen">,
+  to: Exclude<Where, "off_screen">,
+): "side" | "front" | "back" => {
+  const a = SLOTS[from];
+  const b = SLOTS[to];
+  if (Math.abs(b.x - a.x) >= 0.05) return "side";
+  return b.feet < a.feet ? "back" : "front";
+};
+
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 // Slow in, slow out (the same step as `move.ts`; Node runs this file without a bundler).

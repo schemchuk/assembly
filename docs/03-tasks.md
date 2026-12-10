@@ -309,3 +309,18 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   hourly for anything a killed run leaves (older than 2 h), not daily.
 - **Accept:** after a golden-frame render no `remotion-webpack-bundle-*` is left in the temp
   dir that run used.
+
+## T20 — Views of a hero: no crab walks (his word 2026-12-10)
+- **Done** (2026-12-10, `feat/T20-hero-views`). His word: heroes walk forward, back, left and
+  right, not sideways like crabs. A hero drawn facing the viewer slid sideways across the frame
+  (T14). Shape: a hero may say `facing: front` and list `views` (`side`, looks right, drawn mirrored
+  when it walks left; `back`), each an SVG with its own rig, parts and movements (the viewbox
+  equals the hero's). While a crossing act plays the engine draws the view its direction shows
+  (`view_of`: across the frame `side`, toward the viewer the hero itself, away `back`); standing,
+  the hero's own art. A hero with `facing: front` and no view for the direction fails the
+  check by name; a hero without `facing` is drawn as before. `capabilities --json` lists `views`.
+  Golden: `views-v1|v2|v3-mid|end` (`samples/views.json`, `assets-views.yaml`,
+  `heroes/rig-human-side.svg`, `rig-human-back.svg`); cycle 1-3 golden frames unchanged.
+- Depends on: T14. The consumer (hivewood T53 draws the views, T54 writes them).
+- **Accept:** golden frames of a side, a toward-viewer and an away walk; a missing view, a view
+  without the movement and a view with another viewbox fail by name.

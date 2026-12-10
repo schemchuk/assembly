@@ -184,12 +184,14 @@ def rule_problems(
                 yield f"{where}: licence {item['licence']!r} forbids commercial use"
             paths = [item[field] for field in FILE_FIELDS[kind]]
             paths += [layer["image"] for layer in item.get("layers", [])]
+            paths += [view["svg"] for view in item.get("views", {}).values()]
             # A generated file may be absent: the render falls back (ADR 011), the check warns.
             wants_file = check_files and not (kind in GENERATED and claims_generated(item))
             for rel in paths:
                 yield from path_problems(where, rel, source, root, wants_file)
             if kind == "heroes":
                 yield from rig_problems(where, item)
+                yield from view_problems(where, item, source, root, check_files)
             if kind == "heroes" and check_files:
                 yield from hero_part_problems(where, item, source, root)
             if kind == "scenes":
@@ -215,6 +217,62 @@ def act_problems(doc: dict[str, Any]) -> Iterator[str]:
             yield f"{where}: hero {act['hero']!r} not in the assets"
         elif act["move"] not in hero.get("moves", {}):
             yield f"{where}: hero {act['hero']!r} does not list movement {act['move']!r}"
+        elif "from" in act and hero.get("facing") == "front":
+            yield from act_view_problems(where, act, hero)
+
+
+# Where a crossing hero stands: x and feet as shares of the frame (the engine's `stage.ts`).
+SLOTS = {
+    "background": (0.5, 0.72),
+    "left": (0.27, 0.9),
+    "center": (0.5, 0.9),
+    "right": (0.73, 0.9),
+    "foreground": (0.5, 1.04),
+}
+
+
+def view_of(start: str, end: str) -> str:
+    """The view of a hero crossing from `start` to `end` (T20): sideways across the frame is
+    `side`, toward the viewer `front`, away from the viewer `back` (the engine's `viewOf`)."""
+    (x0, y0), (x1, y1) = SLOTS[start], SLOTS[end]
+    if abs(x1 - x0) >= 0.05:
+        return "side"
+    return "back" if y1 < y0 else "front"
+
+
+def act_view_problems(where: str, act: dict[str, Any], hero: dict[str, Any]) -> Iterator[str]:
+    """A hero that faces the viewer needs the view its crossing shows, with the movement."""
+    name = view_of(act["from"], act["to"])
+    if name == "front":
+        return
+    view = hero.get("views", {}).get(name)
+    way = f"{act['from']} to {act['to']}"
+    if view is None:
+        yield (
+            f"{where}: hero {act['hero']!r} faces the viewer and has no {name!r} view, so "
+            f"crossing {way} would slide it sideways"
+        )
+    elif act["move"] not in view.get("moves", {}):
+        yield (
+            f"{where}: the {name!r} view of hero {act['hero']!r} does not list "
+            f"movement {act['move']!r}"
+        )
+
+
+def view_problems(
+    where: str, hero: dict[str, Any], source: Path, root: Path, check_files: bool
+) -> Iterator[str]:
+    """assets/v1.5: a view has the hero's viewbox, and its own parts, points and movements are
+    as sound as the hero's; its SVG lacks no part id."""
+    if hero.get("views") and hero.get("facing") != "front":
+        yield f"{where}: views need facing: front"
+    for name, view in hero.get("views", {}).items():
+        here = f"{where}: view {name!r}"
+        if view["rig"]["viewbox"] != hero["rig"]["viewbox"]:
+            yield f"{here}: rig.viewbox must equal the hero's {hero['rig']['viewbox']}"
+        yield from rig_problems(here, view)
+        if check_files:
+            yield from hero_part_problems(here, view, source, root)
 
 
 def path_problems(

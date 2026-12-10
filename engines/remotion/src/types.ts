@@ -86,12 +86,17 @@ export type Act = {
   to?: Exclude<Where, "off_screen">;
 };
 
+// Another view of a hero (assets/v1.5, T20): its own art, rig and movements.
+export type View = { svg: string; rig: Rig; parts?: string[]; moves?: Record<string, Movement> };
+
 export type HeroAsset = {
   svg: string;
   rig: Rig;
   poses: string[];
   parts?: string[];
   moves?: Record<string, Movement>;
+  facing?: "front"; // the art looks at the viewer: a crossing shows the view its direction needs
+  views?: { side?: View; back?: View };
 };
 
 export type Timeline = {
