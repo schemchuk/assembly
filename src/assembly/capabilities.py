@@ -23,6 +23,7 @@ class Capabilities:
     moves: tuple[str, ...]
     transitions: tuple[str, ...]
     poses: tuple[str, ...]  # hero poses the engine draws (assets/v1 voice line `pose`)
+    movements: tuple[str, ...]  # hero movements the engine interprets (assets/v1.5 `acts`)
 
     def supports(self, field: str, value: str) -> bool:
         allowed: tuple[str, ...] = getattr(self, FIELDS[field])
@@ -63,7 +64,12 @@ REMOTION_2D = Capabilities(
     ),
     transitions=("cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"),
     poses=("idle", "talking", "point", "shrug", "laugh"),
+    movements=("walk",),
 )
+
+# What a movement needs of a hero's parts to be drawn at all: some part of the hero whose id
+# starts with one of these (a hero without legs cannot walk).
+MOVEMENT_NEEDS = {"walk": ("leg",)}
 
 ADAPTERS = {REMOTION_2D.adapter: REMOTION_2D}
 DEFAULT = REMOTION_2D

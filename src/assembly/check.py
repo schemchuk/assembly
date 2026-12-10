@@ -22,8 +22,8 @@ from collections.abc import Iterator
 from typing import Any
 
 from assembly import mix
-from assembly.assets import Assets
-from assembly.capabilities import FIELDS, Capabilities
+from assembly.assets import Assets, parts_of
+from assembly.capabilities import FIELDS, MOVEMENT_NEEDS, Capabilities
 from assembly.plan import Plan
 
 DEFAULT_POSE = "talking"  # a speaker's pose when the line names none
@@ -81,6 +81,7 @@ def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
     lines = assets.by_id("voice")
     sounds = assets.by_id("sounds")
     last = len(plan.shots) - 1
+    yield from _act_problems(plan, assets, caps)
     for number, shot in enumerate(plan.shots):
         where = f"shot {shot['id']!r}"
         if shot.get("transition") == "end" and number != last:
@@ -122,3 +123,26 @@ def _pose_problems(
         yield f"{where}: pose {pose!r} of line {line['id']!r} is not drawn by {caps.adapter}"
     elif pose not in heroes[who]["poses"]:
         yield f"{where}: hero {who!r} has no pose {pose!r} (line {line['id']!r})"
+
+
+def _act_problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
+    """assets/v1.5 acts: the shot exists and shows the hero, the adapter interprets the
+    movement, and the hero has the parts that movement turns (a hero without legs cannot
+    walk). The hero listing the movement is the loader's rule."""
+    shots = {shot["id"]: shot for shot in plan.shots}
+    heroes = assets.by_id("heroes")
+    for index, act in enumerate(assets.items("acts")):
+        where = f"act #{index + 1}"
+        who, move = act["hero"], act["move"]
+        shot = shots.get(act["shot"])
+        if shot is None:
+            yield f"{where}: shot {act['shot']!r} not in the plan"
+        elif not any(m["who"] == who and m["where"] != "off_screen" for m in shot["frame"]):
+            yield f"{where}: hero {who!r} is not drawn in shot {act['shot']!r}"
+        if move not in caps.movements:
+            yield f"{where}: movement {move!r} is not rendered by {caps.adapter}"
+            continue
+        needs = MOVEMENT_NEEDS.get(move, ())
+        parts = parts_of(heroes[who])
+        if needs and not any(part.startswith(needs) for part in parts):
+            yield f"{where}: hero {who!r} has no {' or '.join(needs)} part to {move} with"

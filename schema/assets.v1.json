@@ -30,6 +30,11 @@
       "description": "Music beds. Added in assets/v1.4.",
       "type": "array",
       "items": { "$ref": "#/$defs/music" }
+    },
+    "acts": {
+      "description": "A hero plays one of its movements during a shot (assets/v1.5). The plan is unchanged: the entry names the plan's shot id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/act" }
     }
   },
   "$defs": {
@@ -169,6 +174,19 @@
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/id" }
         }
+      }
+    },
+    "act": {
+      "description": "Hero `hero` plays movement `move` in shot `shot`, from `at` seconds into the shot for `length` seconds (default: to the end of the shot). A movement runs its own cycle over and over (a looping one) or once and holds its last phase.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hero", "move", "shot"],
+      "properties": {
+        "hero": { "$ref": "#/$defs/id" },
+        "move": { "$ref": "#/$defs/id" },
+        "shot": { "$ref": "#/$defs/id" },
+        "at": { "$ref": "#/$defs/seconds" },
+        "length": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
     "movement": {

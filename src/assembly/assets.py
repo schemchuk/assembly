@@ -148,6 +148,8 @@ def schema_problem(doc: dict[str, Any], err: ValidationError) -> str:
     path = list(err.absolute_path)
     if len(path) >= 2 and path[0] in KINDS and isinstance(path[1], int):
         where, rest = label(doc, str(path[0]), path[1]), path[2:]
+    elif len(path) >= 2 and path[0] == "acts" and isinstance(path[1], int):
+        where, rest = f"act #{path[1] + 1}", path[2:]
     elif len(path) >= 2 and path[0] == "profiles":
         where, rest = f"profile {path[1]!r}", path[2:]
     else:
@@ -200,6 +202,19 @@ def rule_problems(
                 yield f"{where}: end_s must be after start_s"
             if kind == "voice" and "words" in item:
                 yield from word_problems(where, item["text"], item["words"])
+    yield from act_problems(doc)
+
+
+def act_problems(doc: dict[str, Any]) -> Iterator[str]:
+    """assets/v1.5: an act names a hero of the project and a movement that hero lists."""
+    heroes = {hero["id"]: hero for hero in doc.get("heroes", [])}
+    for index, act in enumerate(doc.get("acts", [])):
+        where = f"act #{index + 1}"
+        hero = heroes.get(act["hero"])
+        if hero is None:
+            yield f"{where}: hero {act['hero']!r} not in the assets"
+        elif act["move"] not in hero.get("moves", {}):
+            yield f"{where}: hero {act['hero']!r} does not list movement {act['move']!r}"
 
 
 def path_problems(
