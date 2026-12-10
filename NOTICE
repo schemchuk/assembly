@@ -17,3 +17,15 @@ Noto Sans
 Captions are drawn in Noto Sans Bold (@fontsource/noto-sans, installed from npm by
 `assembly setup`, not stored in this repo), under the SIL Open Font License 1.1, which
 allows commercial use and embedding in rendered video.
+
+ElevenLabs skills
+-----------------
+
+`agents/skills/` holds two skills of https://github.com/elevenlabs/skills, copied
+unchanged (text and licence only) at commit 19f67eb4da5a6f66466f2f57baf01909d137241f
+(2026-12-07): `sound-effects` and `music`. MIT License, Copyright (c) 2024 ElevenLabs
+(`agents/skills/LICENSE`). They are reference text for agents writing the generation
+code of cycle 2 (G03-G05). Every file was read before it landed: no scripts, no
+executable files. The install steps they mention (`npx ... onboard init`, a `curl | sh`
+installer) are not run here; the key comes only from the consumer's `.env`.
+`tests/test_vendored_skills.py` pins the file list and hashes.

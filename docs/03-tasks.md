@@ -134,6 +134,9 @@ ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the
 - **Accept:** the two folders and licence are present and match the pinned commit; a test
   fails if another skill of that repository or an executable file appears under them; the
   hygiene test still passes.
+- **Result (2026-12-10):** five files and the licence under `agents/skills/`, all read first:
+  docs only, no scripts; the install steps they mention (`npx onboard`, `curl | sh`) are not
+  run here (NOTICE says so). `tests/test_vendored_skills.py` pins files and SHA-256.
 
 ## G02 — `assets/v1.4` and `render/v1.1`
 
