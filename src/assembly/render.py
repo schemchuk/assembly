@@ -32,7 +32,7 @@ from typing import Any
 
 import yaml
 
-from assembly import __version__, engine, lock, timing
+from assembly import __version__, engine, lock, mix, timing
 from assembly import assets as assets_mod
 from assembly import plan as plan_mod
 from assembly import record as record_mod
@@ -121,6 +121,7 @@ class Run:
     output_hash: str | None = None
     stage: str = "validate"  # the stage running now: where an unplanned error is reported
     failures: list[dict[str, Any]] = field(default_factory=list)
+    mixed: mix.Mixed = field(default_factory=mix.Mixed)
 
     def enter(self, stage: str) -> str:
         self.stage = stage
@@ -182,6 +183,9 @@ class Run:
             "wall_minutes": round((time.monotonic() - self.clock) / 60, 2),
             "machine": socket.gethostname() or "unknown",
             "cost_eur": 0,
+            "generated": self.mixed.generated,
+            "fallbacks": self.mixed.fallbacks,
+            "cost_credits": self.mixed.credits,
             "failures": self.failures,
             "release_blocked": bool(self.failures),
         }
@@ -276,6 +280,7 @@ def stages(
         except timing.TimingError as err:
             raise Failed("timing", err.problems) from None
         state.timeline = line = dress(line, found_assets, chosen)
+        state.mixed = mix.apply(line, found_assets)
 
     with ExitStack() as stack:
         state.enter("lock")

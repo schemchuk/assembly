@@ -13,7 +13,7 @@ from assembly import __version__, assets, engine, music, plan, sfx
 from assembly import record as render_record
 from assembly import render as render_mod
 from assembly.capabilities import ADAPTERS, DEFAULT
-from assembly.check import check
+from assembly.check import check, warnings
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -153,7 +153,10 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"assembly check: {problem}", file=sys.stderr)
     if problems:
         return 1
-    assert found_plan is not None
+    assert found_plan is not None and found_assets is not None
+    if not args.no_files:
+        for warning in warnings(found_plan, found_assets):
+            print(f"assembly check: warning: {warning}", file=sys.stderr)
     print(f"ok: plan {found_plan.id!r}, {len(found_plan.shots)} shots, adapter {args.adapter}")
     return 0
 

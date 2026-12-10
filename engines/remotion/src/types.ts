@@ -50,6 +50,10 @@ export type Caption = {
 
 export type Cue = { kind: "voice" | "sound"; id: string; audio: string; start: number };
 
+// The music bed: from `start` for `frames` frames, one linear gain per frame (ducking and
+// fades are computed from the timeline by assembly, never here).
+export type Bed = { id: string; audio: string; start: number; frames: number; gains: number[] };
+
 export type Point = [number, number];
 
 export type Rig = {
@@ -77,4 +81,5 @@ export type Timeline = {
   captions: Caption[];
   captions_at: "top" | "bottom";
   audio: Cue[];
+  music?: Bed;
 };

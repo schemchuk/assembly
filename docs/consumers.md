@@ -72,6 +72,19 @@ no call; a changed prompt, duration or loop refuses until `--force`. `--list` ta
 `sounds:` of `{id, prompt, duration?, loop?}`, makes each missing one and goes on after a
 failure (exit 1 at the end).
 
+### Music bed (`assembly music`)
+
+```sh
+uv run --project ~/.local/share/assembly assembly music --plan <plan.json> \
+  --assets <project folder>/assets.yaml --brief "calm, slow, warm"
+```
+
+Paste the printed `music:` entry into `assets.yaml`. The render mixes the bed under the voice
+by itself: `gain_db` -18, a further `duck_db` -10 while a line plays, `fade_s` 0.5, `start_s`,
+`end_s`, all optional. The render never calls the network and never needs the key. A sound or
+bed whose file is missing does not stop it: it plays the `fallback` sound you named (else
+nothing) and the record's `fallbacks` says so; `assembly check` warns about it beforehand.
+
 ## 5. Render through assembly, own renderer as fallback
 
 ```sh

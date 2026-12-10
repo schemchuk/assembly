@@ -198,6 +198,18 @@ ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the
   and the record names the fallback and reason; the render makes no network call and runs
   with no key.
 
+- **Result (2026-12-10):** `assembly.mix` runs on the timeline before staging. The bed is the
+  first `music` entry; its gain per frame is a pure function of the voice windows (down to
+  `duck_db` over 0.15 s ending as a line starts, back up over 0.5 s after it, linear in dB;
+  fades linear in amplitude), written into the props as `music.gains` and applied by the
+  engine through `Html5Audio volume`. A generated sound or bed whose file is absent (the
+  loader no longer refuses it) plays its `fallback` chain's first present sound, else is
+  skipped; `fallbacks` names each with the reason. `generated` is read from the sidecars of
+  the files that play, `cost_credits` their sum; the record is `render/v1.1` (assets whose
+  file is absent are not listed). `assembly check` prints `warning:` lines and still exits
+  0. Measured in the test: a 12 dB duck reads as 12.0 dB in the output audio. Several
+  `music` entries: only the first plays.
+
 ## G07 — Hivewood acceptance
 
 - Depends on Hivewood's own tasks in Hivewood's window (its nine sounds listed for `sfx`, a
