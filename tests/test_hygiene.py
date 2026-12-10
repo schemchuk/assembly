@@ -85,13 +85,14 @@ def test_deny_list_is_not_empty() -> None:
 def test_planted_video_fails(tmp_path: Path) -> None:
     files = plant(tmp_path, "engines/remotion/public/reel.mp4", b"\x00\x00\x00\x18ftypmp42")
     assert scan(tmp_path, files, load_deny()) == [
-        "engines/remotion/public/reel.mp4: media file outside samples/, tests/golden/"
+        "engines/remotion/public/reel.mp4: media file outside samples/, tests/golden/, tests/fixtures/"
     ]
 
 
 def test_media_in_samples_passes(tmp_path: Path) -> None:
     files = plant(tmp_path, "samples/hero.svg", "<svg/>")
     files = plant(tmp_path, "tests/golden/idle.png", b"\x89PNG")
+    files = plant(tmp_path, "tests/fixtures/elevenlabs/a.mp3", b"ID3")
     assert scan(tmp_path, files, load_deny()) == []
 
 
