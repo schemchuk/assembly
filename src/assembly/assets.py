@@ -56,6 +56,10 @@ HERO_PARTS = (
     "mouth-wide",
     "arm-front",
 )
+# What a movement phase may hold besides turns of parts (assets/v1.5).
+PHASE_WHOLE = ("lift", "sway")
+# The part a turn goes around, when the rig names it by one of its shoulder / neck points.
+FIXED_PIVOTS = {"head": "neck", "arm-front": "front", "arm-back": "back"}
 SVG_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 
 
@@ -182,8 +186,12 @@ def rule_problems(
             wants_file = check_files and not (kind in GENERATED and claims_generated(item))
             for rel in paths:
                 yield from path_problems(where, rel, source, root, wants_file)
+            if kind == "heroes":
+                yield from rig_problems(where, item)
             if kind == "heroes" and check_files:
-                yield from hero_part_problems(where, item["svg"], source, root)
+                yield from hero_part_problems(where, item, source, root)
+            if kind == "scenes":
+                yield from layer_problems(where, item)
             if kind in GENERATED:
                 yield from fallback_problems(where, doc, kind, item)
                 if check_files:
@@ -207,14 +215,55 @@ def path_problems(
         yield f"{where}: file {rel!r} not found"
 
 
-def hero_part_problems(where: str, rel: str, source: Path, root: Path) -> Iterator[str]:
+def parts_of(hero: dict[str, Any]) -> tuple[str, ...]:
+    """The part ids of a hero: its own list (assets/v1.5) or the five-pose list."""
+    return tuple(hero.get("parts") or HERO_PARTS)
+
+
+def hero_part_problems(where: str, hero: dict[str, Any], source: Path, root: Path) -> Iterator[str]:
+    rel = hero["svg"]
     full = (source.parent / rel).resolve()
     if not full.is_relative_to(root) or not full.is_file():
         return  # already reported by path_problems
     ids = set(SVG_ID.findall(full.read_text(encoding="utf-8", errors="replace")))
-    missing = [part for part in HERO_PARTS if part not in ids]
+    missing = [part for part in parts_of(hero) if part not in ids]
     if missing:
         yield f"{where}: SVG {rel!r} lacks part ids {', '.join(missing)}"
+
+
+def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
+    """assets/v1.5: points belong to listed parts, and a movement turns only listed parts that
+    have a pivot (the hero's neck, front or back point, or `points[part].pivot`)."""
+    parts = set(parts_of(hero))
+    rig = hero["rig"]
+    points = rig.get("points", {})
+    for part in points:
+        if part not in parts:
+            yield f"{where}: rig.points names {part!r}, which is not a part of the hero"
+    for name, move in hero.get("moves", {}).items():
+        if len(move["phases"]) > move["cycle"]:
+            yield f"{where}: move {name!r}: {len(move['phases'])} phases need a cycle of at least that many frames"
+        turned: list[str] = []
+        for phase in move["phases"]:
+            turned += [key for key in phase if key not in PHASE_WHOLE and key not in turned]
+        for part in turned:
+            if part not in parts:
+                yield f"{where}: move {name!r} turns {part!r}, which is not a part of the hero"
+            elif part in FIXED_PIVOTS:
+                if FIXED_PIVOTS[part] not in rig:
+                    yield f"{where}: move {name!r} turns {part!r} but rig.{FIXED_PIVOTS[part]} is missing"
+            elif "pivot" not in points.get(part, {}):
+                yield f"{where}: move {name!r} turns {part!r} but rig.points.{part}.pivot is missing"
+
+
+def layer_problems(where: str, scene: dict[str, Any]) -> Iterator[str]:
+    layers = scene.get("layers", [])
+    given = [("depth" in layer) for layer in layers]
+    if any(given) and not all(given):
+        yield f"{where}: layers: give depth on every layer or on none"
+    depths = [layer["depth"] for layer in layers if "depth" in layer]
+    if depths != sorted(depths, reverse=True):
+        yield f"{where}: layers: back to front means depth goes from far (1) to near (0)"
 
 
 def word_problems(where: str, text: str, words: list[dict[str, Any]]) -> Iterator[str]:

@@ -97,7 +97,7 @@
       }
     },
     "hero": {
-      "description": "One SVG with the fixed part ids: legs, arm-back, body, head (with eyes-open, eyes-closed, mouth-closed, mouth-open, mouth-wide inside) and arm-front.",
+      "description": "One SVG with part ids: by default legs, arm-back, body, head (with eyes-open, eyes-closed, mouth-closed, mouth-open, mouth-wide inside) and arm-front; a rig lists its own ids in `parts` (assets/v1.5).",
       "allOf": [{ "$ref": "#/$defs/rights" }],
       "type": "object",
       "unevaluatedProperties": false,
@@ -136,8 +136,31 @@
               "description": "Width of the head with ears and hat, centred on the neck, in viewBox units; the camera keeps it whole in frame. Default 0.7 of the neck height. Added in assets/v1.3.",
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "points": {
+              "description": "Extra points per part id, in viewBox units: `pivot` is what a part turns around when a movement turns it (head, arm-front and arm-back use neck, front and back), `knee` and other joints are kept for the movements that bend. Added in assets/v1.5.",
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/id" },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/id" },
+                "additionalProperties": { "$ref": "#/$defs/point" }
+              }
             }
           }
+        },
+        "parts": {
+          "description": "The part ids of this hero's SVG, back to front. Default: the five-pose list of assets/v1 (legs, arm-back, body, head, eyes and mouths, arm-front). Added in assets/v1.5.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "moves": {
+          "description": "Movements as data, by movement id (walk, wave, ...). Added in assets/v1.5.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/movement" }
         },
         "poses": {
           "description": "Poses the hero may take; the engine adapter declares which it can draw.",
@@ -145,6 +168,25 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "movement": {
+      "description": "A movement as data (assets/v1.5): `cycle` frames, a few `phases` the render blends one into the next; a looping movement blends its last phase into its first. A phase turns parts, by part id, in degrees around their pivot, and may give `lift` (viewBox units, the whole figure goes up) and `sway` (degrees, the whole figure leans around its feet).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycle", "phases"],
+      "properties": {
+        "cycle": { "type": "integer", "minimum": 2 },
+        "loop": { "description": "Default true; false plays once and holds the last phase.", "type": "boolean" },
+        "phases": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/id" },
+            "additionalProperties": { "type": "number" }
+          }
         }
       }
     },
@@ -162,11 +204,11 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["image", "depth"],
+            "required": ["image"],
             "properties": {
               "image": { "$ref": "#/$defs/path" },
               "depth": {
-                "description": "0 at the camera, 1 at the horizon.",
+                "description": "0 at the camera, 1 at the horizon. All layers give it or none does (equal steps then); assets/v1.5.",
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
