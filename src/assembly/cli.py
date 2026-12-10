@@ -1,5 +1,5 @@
 """The `assembly` command line. Subcommands arrive with their tasks: `record` (T03), `check`
-and `capabilities` (T04), `render` and `setup` (T06)."""
+and `capabilities` (T04), `render` and `setup` (T06), `sfx` (G04)."""
 
 import argparse
 import json
@@ -7,7 +7,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from assembly import __version__, assets, engine, plan
+import yaml
+
+from assembly import __version__, assets, engine, plan, sfx
 from assembly import record as render_record
 from assembly import render as render_mod
 from assembly.capabilities import ADAPTERS, DEFAULT
@@ -61,6 +63,30 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"the director's clone (default: ${plan.DIRECTOR_ENV} or {plan.DEFAULT_DIRECTOR})",
     )
     ren.add_argument("--json", action="store_true", help="print the record as JSON")
+
+    sfx_cmd = commands.add_parser(
+        "sfx", help="make a sound effect with ElevenLabs once, keep it by its id"
+    )
+    sfx_cmd.add_argument(
+        "id", nargs="?", help="the sound id (the plan's sound text, `-` between words)"
+    )
+    sfx_cmd.add_argument("--prompt", help="what the sound is")
+    sfx_cmd.add_argument("--duration", type=float, metavar="SECONDS", help="length, 0.5-30 s")
+    sfx_cmd.add_argument("--loop", action="store_true", help="make it loop seamlessly")
+    sfx_cmd.add_argument(
+        "--assets",
+        type=Path,
+        default=Path("."),
+        metavar="DIR",
+        help="the consumer's assets folder, which holds .env (default: here)",
+    )
+    sfx_cmd.add_argument("--force", action="store_true", help="make it again, replacing the files")
+    sfx_cmd.add_argument(
+        "--list",
+        type=Path,
+        metavar="FILE",
+        help="a sound list (YAML `sounds:` of id, prompt, duration, loop): make each missing one",
+    )
 
     commands.add_parser("setup", help="install the engine (npm ci) and its headless browser")
 
@@ -129,6 +155,44 @@ def cmd_render(args: argparse.Namespace) -> int:
     return 0 if found["status"] == "ok" else 1
 
 
+def print_entries(entries: list[dict[str, object]]) -> None:
+    print(yaml.safe_dump({"sounds": entries}, sort_keys=False, allow_unicode=True), end="")
+
+
+def cmd_sfx(args: argparse.Namespace) -> int:
+    def fail(message: str) -> int:
+        print(f"assembly sfx: {message}", file=sys.stderr)
+        return 1
+
+    try:
+        if args.list:
+            if args.id or args.prompt or args.duration is not None or args.loop:
+                return fail("--list takes the sounds from the file, not an id or --prompt")
+            requests = sfx.read_list(args.list)
+        else:
+            if not args.id or not args.prompt:
+                return fail("give an id and --prompt, or --list FILE")
+            requests = [sfx.Request(args.id, args.prompt, args.duration, args.loop)]
+    except sfx.SfxError as err:
+        return fail(str(err))
+    entries: list[dict[str, object]] = []
+    failed = 0
+    for request in requests:
+        try:
+            outcome = sfx.make(args.assets, request, force=args.force)
+        except sfx.SfxError as err:
+            failed += 1
+            print(f"assembly sfx: {err}", file=sys.stderr)
+            continue
+        entries.append(outcome.entry)
+        print(
+            f"assembly sfx: {request.id}: {'reused' if outcome.reused else 'made'}", file=sys.stderr
+        )
+    if entries:
+        print_entries(entries)
+    return 1 if failed else 0
+
+
 def cmd_setup() -> int:
     try:
         engine.setup()
@@ -159,6 +223,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_check(args)
     if args.command == "render":
         return cmd_render(args)
+    if args.command == "sfx":
+        return cmd_sfx(args)
     if args.command == "setup":
         return cmd_setup()
     if args.command == "capabilities":
