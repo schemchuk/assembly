@@ -1,8 +1,13 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05, T11 accepted on reel 002).
+Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
 
-- **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11).
+- **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11; cycle 2 `G01`-`G07`).
+- **Cycle 2 (2026-12-10):** generated sound effects and music through ElevenLabs (issue #15;
+  heads-up #16 is not in it). Gates 1-4 closed by his "так"; spec, architecture part 15 and
+  ADR 011-013 in `docs/`. He is on the paid ElevenLabs plan (Starter); the key is in his
+  `.env` (git-ignored; never read it, never print it). Real API calls only to record test
+  fixtures (G03), after his "так" on a credit cap; CI never calls the network.
 - **Done:** T01 (scaffold, CLI, hygiene, CI) PR #1; T02 (`assets/v1` schema, loader
   `assembly.assets.load`, samples in `schema/samples/`) PR #2; T03 (`render/v1` schema,
   `assembly.record` writer/reader, `assembly record <video> [--json]`, sample records) PR #3;
@@ -31,7 +36,8 @@ Handoff for the next session (updated 2026-12-05, T11 accepted on reel 002).
   assembly meets spec AC 1 (result in `docs/03-tasks.md` T11; he said «ок»). The director
   now takes a project's sounds (`--sounds`, director#22), so plan sounds are the
   project's own. Hivewood's daily cycle renders through assembly, own render as fallback.
-- **Next step:** see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
+- **Next step (cycle 2):** G01 on `feat/G01-vendored-skills`, then G02..G07 in order, one
+  task per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
   done: next work comes from the producer (`../producer`), or from what consumers report.
   Run `uv run assembly setup` once per clone. The director's clone:
