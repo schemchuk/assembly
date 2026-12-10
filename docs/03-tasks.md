@@ -224,3 +224,57 @@ ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the
 
 16:9 long narrated renders with stills and clips; then generation adapters (TTS, music,
 image to video, free and licensed only); 3D and paid engines by proposal.
+
+## Cycle 3: drawn-art rigs, movements and layered scenes (issue #16)
+
+Status: draft, waits for his "так" (gate 4 of cycle 3). Source: spec cycle 3, architecture
+part 16, ADR 014. Ids `T12`..`T18`. Same rules as above: one task per branch
+`feat/<id>-<slug>`, one PR, under ~400 changed non-test lines, CI green, no network in tests.
+The consumer is Hivewood (its T51 writes the new assets; its T43 is the pilot). Samples are
+generic CC0 rigs made in this repo, never a consumer's heroes.
+
+## T12 — `assets/v1.5`: rig-driven parts and points
+- `hero.parts`, `hero.points`, `hero.moves` and `scene.layers` in the schema and the loader;
+  a hero without them loads as before; unknown or duplicate part ids, a point that a listed
+  movement needs but is missing, and a layer file that does not exist fail by name.
+- Generic sample human rig (CC0 SVG, hip and knee points) and sample layered scene.
+- **Accept:** old samples and cycle 1-2 golden frames unchanged; the new sample loads; each
+  bad case fails with a clear message.
+
+## T13 — The movement interpreter and `walk`
+- Depends on: T12. The Hero component reads the hero's parts, points and movement phases
+  (blend, loop); `walk` on the sample rig; `assembly capabilities --json` lists `walk`;
+  `assembly check` names a movement a hero does not list.
+- **Accept:** golden frames of the four walk phases; the fifth phase equals the first; a
+  hero without legs asked to walk is refused by name before the render.
+
+## T14 — A hero crosses the frame
+- Depends on: T13. The assets entry with `from`, `to`, start and length; eased position
+  while the movement plays; the framing rules (head room, whole head) hold during the move.
+- **Accept:** a golden clip frame set of a hero walking from `left` to `right`; the record
+  notes the entry; a missing `where` word fails by name.
+
+## T15 — Layered scenes and parallax
+- Depends on: T12. The scene stacks `layers`; the camera move offsets each by depth
+  (`parallax` profile number, default small, 0 off); a scene with only a still is unchanged.
+- **Accept:** golden frames of a layered scene under `push_in` and `truck`; a still-only
+  scene renders byte-identical to before.
+
+## T16 — More movements
+- Depends on: T13. `wave`, `sit`, `carry`, `look_around`, `hands_on_hips`, `head_shake` run
+  from data on the sample rig; capabilities list them; `check` refuses an unlisted one.
+- **Accept:** one golden frame set per movement on the sample rig.
+
+## T17 — Rig features: held part, own-animation part
+- Depends on: T13. A part marked `holds` stays put while the arm moves; a part with its own
+  movement (a tail) animates independently of the playing movement.
+- **Accept:** a golden pair: a held part stays aligned under `walk`; the own-animation part
+  sways while the hero stands and while it walks.
+
+## T18 — Quadruped rig and acceptance on the consumer's pilot
+- Depends on: T14, T15, T17 and the consumer's T51, T43. A four-beat walk from data
+  (`leg-front-a/b`, `leg-back-a/b` style ids are the consumer's; here a generic sample);
+  then the consumer's drawn pilot reel renders through assembly and by its own renderer,
+  and the walk agrees in golden frames. Record the result here.
+- **Accept:** spec criteria 17-20; the four beats distinct and looped; the daily release
+  of the consumer in its classic style unchanged.

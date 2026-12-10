@@ -139,3 +139,33 @@ Answers (all as recommended, with one change to 2):
    music bed under the voice, the record lists every generated file with its licence, and
    the daily release runs on time.
 10. Issue #16 (drawn art) is not in this cycle; its rig and layer needs are kept in mind.
+
+## Round 4 — drawn-art rigs and layered scenes (2026-12-10, issue #16)
+
+Why a new round: the first consumer opened a new art track (hand-drawn vector heroes that
+walk, layered 9:16 locations in four times of day; its own spec and ADRs are approved there).
+Assembly's rig format (a fixed list of part ids, five poses, one flat scene image) cannot
+carry it. Issue #16 was a heads-up; the producer now asks for the work, in the order the
+consumer's pilot needs.
+
+Questions to him at gate 1, each with a recommendation (answers to be written here):
+
+1. Is the format change in scope for assembly, or does the consumer keep its own renderer for
+   the drawn style? Recommend: in scope. Two renderers drifting apart was the reason for
+   `assembly` in the first place; the consumer's own render stays the fallback and both read
+   the same numbers.
+2. Rigs list their own part ids in `assets/v1.5` (today a fixed list). Recommend: yes; a
+   consumer without the new fields renders as before.
+3. Movements (`walk`, then `wave`, `sit`, `carry`, `look_around`, `hands_on_hips`,
+   `head_shake`) as data: per part, per phase, in the consumer's rig file, not in assembly's
+   code. Recommend: yes; assembly keeps only the interpreter and golden frames.
+4. A hero may cross the frame during a shot (walk in, walk out). Recommend: an entry in
+   assets with start and end `where` and timing; the director's `shotplan` does not change.
+5. Scenes as ordered layers with a flat still as the fallback; layers feed parallax.
+   Recommend: yes, parallax strength is a profile number, default small.
+6. Order: the pilot (one human rig, one location) first and his look; special rigs (a held
+   prop and a tail; a four-legged rig) last, after his word on the pilot. Recommend: yes.
+
+## Summary for gate 1, cycle 3 (drawn-art rigs and layered scenes; waits for his "так")
+
+Answers as recommended above until he says otherwise.
