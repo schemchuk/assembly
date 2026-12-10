@@ -36,7 +36,10 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   assembly meets spec AC 1 (result in `docs/03-tasks.md` T11; he said «ок»). The director
   now takes a project's sounds (`--sounds`, director#22), so plan sounds are the
   project's own. Hivewood's daily cycle renders through assembly, own render as fallback.
-- **Next step (cycle 2):** G01 on `feat/G01-vendored-skills`, then G02..G07 in order, one
+- **Cycle 2 done:** G01 (`agents/skills/`: ElevenLabs `sound-effects` and `music` skills at
+  `19f67eb4`, text only, pinned by `tests/test_vendored_skills.py`; `agents/` is excluded from
+  ruff so the files stay byte for byte) PR pending.
+- **Next step (cycle 2):** G02 on `feat/G02-assets-v14`, then G03..G07 in order, one
   task per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
   done: next work comes from the producer (`../producer`), or from what consumers report.

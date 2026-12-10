@@ -38,6 +38,7 @@ testpaths = ["tests"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+extend-exclude = ["agents"]  # vendored text, kept byte for byte (NOTICE)
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
