@@ -192,3 +192,46 @@ def test_sidecar_writer_refuses_a_wrong_hash(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="differs from the audio file"):
         sidecar.write(wav, doc)
     assert not sidecar.path_for(wav).exists()
+
+
+REAL = Path(__file__).resolve().parent / "fixtures" / "elevenlabs"
+
+
+@pytest.mark.parametrize(
+    ("kind", "prompt", "params", "model"),
+    [
+        (
+            "sound",
+            "a soft wooden knock",
+            {"duration_s": 1.0, "loop": False},
+            "eleven_text_to_sound_v3",
+        ),
+        (
+            "sound",
+            "gentle wind in leaves",
+            {"duration_s": 2.0, "loop": True},
+            "eleven_text_to_sound_v3",
+        ),
+        ("music", "calm folk bed, slow", {"length_ms": 3000, "instrumental": True}, "music_v2_5"),
+    ],
+)
+def test_recorded_real_answers_become_valid_wav_and_sidecar(
+    tmp_path: Path, kind: str, prompt: str, params: dict[str, Any], model: str
+) -> None:
+    replay = FixtureGenerator(REAL)
+    made = replay.sound(prompt, **params) if kind == "sound" else replay.music(prompt, **params)
+    assert (made.model, made.plan) == (model, "starter")
+    wav = tmp_path / "out.wav"
+    generate.save(made, kind=kind, asset_id="out", prompt=prompt, wav_path=wav)
+    with wave.open(str(wav)) as handle:
+        assert handle.getsampwidth() == 2 and handle.getnframes() > 0
+    assert list(sidecar.problems(kind, wav)) == []
+
+
+def test_the_key_is_in_no_fixture() -> None:
+    env = Path(__file__).resolve().parent.parent / ".env"
+    if not env.is_file():
+        pytest.skip("no local .env to compare with")
+    key = generate.read_key(env.parent)
+    for path in REAL.iterdir():
+        assert key.encode() not in path.read_bytes(), path.name

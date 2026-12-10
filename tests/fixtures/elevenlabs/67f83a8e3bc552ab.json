@@ -1,0 +1,14 @@
+{
+  "kind": "sound",
+  "prompt": "a soft wooden knock",
+  "audio": "67f83a8e3bc552ab.mp3",
+  "fmt": "mp3_44100_128",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 0.0,
+  "plan": "starter",
+  "licence": "ElevenLabs starter plan terms (commercial use)",
+  "parameters": {
+    "duration_s": 1.0,
+    "loop": false
+  }
+}

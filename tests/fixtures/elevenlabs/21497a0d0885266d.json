@@ -1,0 +1,14 @@
+{
+  "kind": "music",
+  "prompt": "calm folk bed, slow",
+  "audio": "21497a0d0885266d.mp3",
+  "fmt": "mp3_44100_128",
+  "model": "music_v2_5",
+  "credits": 0.0,
+  "plan": "starter",
+  "licence": "ElevenLabs starter plan terms (commercial use)",
+  "parameters": {
+    "length_ms": 3000,
+    "instrumental": true
+  }
+}

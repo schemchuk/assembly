@@ -85,7 +85,8 @@ def test_deny_list_is_not_empty() -> None:
 def test_planted_video_fails(tmp_path: Path) -> None:
     files = plant(tmp_path, "engines/remotion/public/reel.mp4", b"\x00\x00\x00\x18ftypmp42")
     assert scan(tmp_path, files, load_deny()) == [
-        "engines/remotion/public/reel.mp4: media file outside samples/, tests/golden/, tests/fixtures/"
+        "engines/remotion/public/reel.mp4: media file outside "
+        "samples/, tests/golden/, tests/fixtures/"
     ]
 
 

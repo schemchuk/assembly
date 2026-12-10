@@ -164,6 +164,10 @@ ElevenLabs call (G03) needs his "так" on a credit cap; he gave the key in the
 - **Accept:** with fixtures a prompt gives a valid WAV and sidecar; no `.env` gives the
   error and writes nothing; the key never appears in a sidecar, log or exception text
   (test greps for it); a test that calls the real client fails.
+- **Result (2026-12-10):** three real calls recorded (knock, wind loop, 3 s bed; mp3_44100_128,
+  plan starter), replayed by tests into valid WAV and sidecar. Credits read as 0.0: the
+  subscription counter does not move per call, and he said not to count money. Licence terms
+  checked and recorded in NOTICE.
 
 ## G04 — `assembly sfx`
 
