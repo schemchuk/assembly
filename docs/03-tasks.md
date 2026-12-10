@@ -227,7 +227,7 @@ image to video, free and licensed only); 3D and paid engines by proposal.
 
 ## Cycle 3: drawn-art rigs, movements and layered scenes (issue #16)
 
-Status: draft, waits for his "так" (gate 4 of cycle 3). Source: spec cycle 3, architecture
+Status: approved 2026-12-10 (his "так", gate 4 of cycle 3). Source: spec cycle 3, architecture
 part 16, ADR 014. Ids `T12`..`T18`. Same rules as above: one task per branch
 `feat/<id>-<slug>`, one PR, under ~400 changed non-test lines, CI green, no network in tests.
 The consumer is Hivewood (its T51 writes the new assets; its T43 is the pilot). Samples are

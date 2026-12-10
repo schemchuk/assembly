@@ -2,6 +2,10 @@
 
 Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
 
+- **Cycle 3 (2026-12-10):** drawn-art rigs, movements, layered scenes (issue #16). Gates 1-4
+  closed by his "так"; tasks `T12`-`T18` in `docs/03-tasks.md`. **Next step: T12** (one task, one
+  window, branch `feat/T12-assets-v15`), then T13, then T15; T14, T16-T18 after. T18 needs the
+  consumer's pilot (Hivewood T43).
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11; cycle 2 `G01`-`G07`).
 - **Cycle 2 (2026-12-10):** generated sound effects and music through ElevenLabs (issue #15;
   heads-up #16 is not in it). Gates 1-4 closed by his "так"; spec, architecture part 15 and

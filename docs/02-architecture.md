@@ -230,7 +230,7 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
 - Exact field lists of `assets/v1` and `render/v1` (written as schemas in the first tasks).
 - The 2D camera math per size, angle and move, verified by golden frames.
 
-## Part 16: drawn-art rigs, movements and layers (cycle 3, draft)
+## Part 16: drawn-art rigs, movements and layers (cycle 3, approved 2026-12-10)
 
 Source: spec cycle 3 (F9-F12), ADR 014.
 

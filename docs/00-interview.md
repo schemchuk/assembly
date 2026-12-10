@@ -166,6 +166,6 @@ Questions to him at gate 1, each with a recommendation (answers to be written he
 6. Order: the pilot (one human rig, one location) first and his look; special rigs (a held
    prop and a tail; a four-legged rig) last, after his word on the pilot. Recommend: yes.
 
-## Summary for gate 1, cycle 3 (drawn-art rigs and layered scenes; waits for his "так")
+## Summary for gate 1, cycle 3 (drawn-art rigs and layered scenes; confirmed by his "так", 2026-12-10)
 
-Answers as recommended above until he says otherwise.
+Answers as recommended above; he approved all gates of cycle 3 on 2026-12-10.

@@ -1,6 +1,6 @@
 # 014 — Rigs and movements are data the consumer passes, not code assembly owns
 
-Status: draft 2026-12-10 (gate 3, cycle 3).
+Status: accepted 2026-12-10 (gate 3, cycle 3).
 
 **Options.** (a) The engine knows each hero kind (human, quadruped) and its movements in
 code; (b) the consumer passes parts, points and movement phases in `assets`, the engine

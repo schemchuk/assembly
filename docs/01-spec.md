@@ -198,7 +198,7 @@ Engine and vendor: ElevenLabs, on the paid plan he took on 2026-12-10.
 
 ## Cycle 3: drawn-art rigs, movements and layered scenes (2026-12-10, issue #16)
 
-Status: draft, waits for his "так" (gate 2 of cycle 3). Source: interview round 4 and the
+Status: approved 2026-12-10 (his "так", gate 2 of cycle 3). Source: interview round 4 and the
 consumer's approved spec (its F21-F31) and ADR 009.
 
 ### F9. Rig-driven heroes
