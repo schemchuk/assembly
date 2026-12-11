@@ -155,6 +155,9 @@
               "additionalProperties": {
                 "type": "object",
                 "propertyNames": { "$ref": "#/$defs/id" },
+                "properties": {
+                  "parent": { "description": "A part whose turn this one follows (a shin follows its leg); this one then turns around its own `pivot` on top. The parent needs a pivot too. Added in T16.", "$ref": "#/$defs/id" }
+                },
                 "additionalProperties": { "$ref": "#/$defs/point" }
               }
             }
@@ -228,7 +231,7 @@
       "enum": ["left", "center", "right", "foreground", "background"]
     },
     "movement": {
-      "description": "A movement as data (assets/v1.5): `cycle` frames, a few `phases` the render blends one into the next; a looping movement blends its last phase into its first. A phase turns parts, by part id, in degrees around their pivot, and may give `lift` (viewBox units, the whole figure goes up) and `sway` (degrees, the whole figure leans around its feet).",
+      "description": "A movement as data (assets/v1.5): `cycle` frames, a few `phases` the render blends one into the next; a looping movement blends its last phase into its first. A phase turns parts, by part id, in degrees around their pivot, and may give `lift` (viewBox units, the whole figure goes up), `sway` (degrees, the whole figure leans around its feet) and `turn` (-1 looks left, 1 looks right: the head narrows and shifts, eyes and mouth further; a hero SVG group with id `shadow` stays on the ground while the figure goes up or down).",
       "type": "object",
       "additionalProperties": false,
       "required": ["cycle", "phases"],

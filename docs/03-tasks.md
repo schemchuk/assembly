@@ -283,6 +283,7 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
   scene renders byte-identical to before.
 
 ## T16 — More movements
+- **Done** (2026-12-11, `feat/T16-more-movements`). `wave`, `sit`, `carry`, `look_around`, `hands_on_hips`, `head_shake` are listed by `capabilities` and need the parts they turn (`MOVEMENT_NEEDS`); `check` still refuses an unlisted one. Three things the consumer's rig asked for, all data: a part may name a `parent` in `rig.points` (a shin follows its leg's turn about the leg's pivot, then bends about its own: sit with bent knees); a phase may give `turn` (-1..1, the head narrows and shifts, eyes and mouth go further); a hero SVG group with id `shadow` stays on the ground while the figure goes up or down. Sample: `samples/assets-moves.yaml`, `samples/moves.json`, `samples/heroes/rig-human-knees.svg`; golden `moves-<move>-a|b` (twelve frames, the other 81 unchanged). Not done here: a one-shot (`loop: false`) sit that eases in.
 - Depends on: T13. `wave`, `sit`, `carry`, `look_around`, `hands_on_hips`, `head_shake` run
   from data on the sample rig; capabilities list them; `check` refuses an unlisted one.
 - **Accept:** one golden frame set per movement on the sample rig.

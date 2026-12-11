@@ -1,0 +1,115 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-moves-001",
+  "script_id": "moves-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-10T12:00:00Z",
+  "length_s": 12,
+  "format": {
+    "aspect": "9:16"
+  },
+  "shots": [
+    {
+      "id": "m1",
+      "beat_id": "b1",
+      "start_s": 0,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does wave.",
+      "transition": "cut"
+    },
+    {
+      "id": "m2",
+      "beat_id": "b1",
+      "start_s": 2,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does sit.",
+      "transition": "cut"
+    },
+    {
+      "id": "m3",
+      "beat_id": "b1",
+      "start_s": 4,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does carry.",
+      "transition": "cut"
+    },
+    {
+      "id": "m4",
+      "beat_id": "b1",
+      "start_s": 6,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does look_around.",
+      "transition": "cut"
+    },
+    {
+      "id": "m5",
+      "beat_id": "b1",
+      "start_s": 8,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does hands_on_hips.",
+      "transition": "cut"
+    },
+    {
+      "id": "m6",
+      "beat_id": "b1",
+      "start_s": 10,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker does head_shake.",
+      "transition": "end"
+    }
+  ]
+}
