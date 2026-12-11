@@ -1,0 +1,17 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-quadruped-001",
+  "script_id": "quadruped-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-11T12:00:00Z",
+  "length_s": 2,
+  "format": { "aspect": "9:16" },
+  "shots": [
+    {
+      "id": "q1", "beat_id": "b1", "start_s": 0, "length_s": 2,
+      "size": "full", "angle": "eye", "move": "static",
+      "frame": [{ "who": "colt", "where": "center" }],
+      "action": "The colt walks in place, the tail swishing.", "transition": "end"
+    }
+  ]
+}

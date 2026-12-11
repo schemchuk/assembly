@@ -40,7 +40,11 @@ def test_the_sample_passes_the_check(doc: dict[str, Any]) -> None:
 
 
 def test_capabilities_list_the_rig_features() -> None:
-    assert REMOTION_2D.as_json()["rig_features"] == ["held_part", "own_animation"]
+    assert REMOTION_2D.as_json()["rig_features"] == [
+        "held_part",
+        "own_animation",
+        "quadruped",
+    ]
 
 
 def test_an_own_movement_the_hero_lacks_is_named(doc: dict[str, Any]) -> None:

@@ -1,0 +1,59 @@
+# Assets of quadruped.json (T18): a four-legged rig, seen from the side, with a four-beat walk
+# (each leg steps a quarter cycle after the one before: hind near, fore near, hind far, fore far)
+# and a tail with its own movement. Made for assembly's tests, CC0-1.0.
+contract: assets/v1.5
+project: rig-sample
+profiles:
+  golden:
+    aspect: "9:16"
+    width: 360
+    height: 640
+    fps: 30
+heroes:
+  - id: colt
+    svg: heroes/rig-quadruped.svg
+    rig:
+      viewbox: [300, 400]
+      neck: [222, 178]
+      front: [202, 236]
+      back: [98, 236]
+      blink: 0
+      head_width: 120
+      points:
+        leg-hind-near: { pivot: [98, 236], knee: [98, 310] }
+        leg-fore-near: { pivot: [202, 236], knee: [202, 310] }
+        leg-hind-far: { pivot: [112, 236], knee: [112, 310] }
+        leg-fore-far: { pivot: [206, 236], knee: [206, 310] }
+        tail: { pivot: [68, 202], own: swish }
+    parts: [tail, leg-hind-far, leg-fore-far, body, head, leg-hind-near, leg-fore-near]
+    moves:
+      walk:
+        cycle: 32
+        phases:
+          - { leg-hind-near: 20, leg-fore-near: 0, leg-hind-far: -20, leg-fore-far: 0, head: 2, lift: 0, sway: 1 }
+          - { leg-hind-near: 0, leg-fore-near: 20, leg-hind-far: 0, leg-fore-far: -20, head: 1, lift: 3, sway: 0 }
+          - { leg-hind-near: -20, leg-fore-near: 0, leg-hind-far: 20, leg-fore-far: 0, head: -2, lift: 0, sway: -1 }
+          - { leg-hind-near: 0, leg-fore-near: -20, leg-hind-far: 0, leg-fore-far: 20, head: -1, lift: 3, sway: 0 }
+      swish:
+        cycle: 32
+        phases:
+          - { tail: 16 }
+          - { tail: -16 }
+    poses: [idle]
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+acts:
+  - { hero: colt, move: walk, shot: q1 }
+scenes:
+  - id: meadow
+    image: scenes/layers/ground.svg
+    layers:
+      - { image: scenes/layers/sky.svg, depth: 1 }
+      - { image: scenes/layers/hills.svg, depth: 0.6 }
+      - { image: scenes/layers/ground.svg, depth: 0 }
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

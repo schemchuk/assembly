@@ -43,6 +43,7 @@ FILE_FIELDS = {
     "sounds": ("audio",),
     "music": ("audio",),
 }
+QUADRUPED_LEGS = 4  # a hero with this many `leg*` parts is four-legged (T18)
 GENERATED = ("sounds", "music")  # kinds a generation command may make (ADR 012)
 HERO_PARTS = (
     "legs",
@@ -334,6 +335,13 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
                     yield f"{where}: rig.points.{part}.own {own!r} does not turn {part!r}"
             if "pivot" not in joints:
                 yield f"{where}: rig.points.{part}.own needs rig.points.{part}.pivot"
+    legs = [part for part in parts_of(hero) if part.startswith("leg")]
+    walk = hero.get("moves", {}).get("walk")
+    if len(legs) >= QUADRUPED_LEGS and walk is not None:
+        # A four-legged hero (T18): its walk turns every leg, else a leg stands frozen.
+        for leg in legs:
+            if not any(leg in phase for phase in walk["phases"]):
+                yield f"{where}: move 'walk' of a four-legged hero does not turn {leg!r}"
     for name, move in hero.get("moves", {}).items():
         if len(move["phases"]) > move["cycle"]:
             count = len(move["phases"])

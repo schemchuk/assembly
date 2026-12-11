@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <!-- Generic sample four-legged rig, seen from the side, looking right (assets/v1.5, T18). Made for this repo, CC0-1.0.
+       Parts back to front: tail, leg-hind-far, leg-fore-far, body, head, leg-hind-near, leg-fore-near.
+       Points (viewBox units): hips 98,236 (hind) and 202,236 (fore); the neck 222,178; the tail's root 66,200. -->
+  <g id="tail">
+    <path d="M68 202 Q34 214 30 268" fill="none" stroke="#6b4a2f" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <g id="leg-hind-far" fill="#6b4a2f">
+    <rect x="102" y="228" width="20" height="150" rx="9"/>
+    <rect x="100" y="372" width="26" height="14" rx="5" fill="#2f2c3b"/>
+  </g>
+  <g id="leg-fore-far" fill="#6b4a2f">
+    <rect x="196" y="228" width="20" height="150" rx="9"/>
+    <rect x="194" y="372" width="26" height="14" rx="5" fill="#2f2c3b"/>
+  </g>
+  <g id="body">
+    <rect x="62" y="186" width="168" height="66" rx="32" fill="#9c6b3f"/>
+    <path d="M196 196 L226 170 L240 196Z" fill="#9c6b3f"/>
+    <rect x="76" y="226" width="140" height="10" rx="5" fill="#7d5430"/>
+  </g>
+  <g id="head">
+    <path d="M214 190 L236 128 L270 144 L252 198Z" fill="#9c6b3f"/>
+    <ellipse cx="268" cy="150" rx="26" ry="16" transform="rotate(28 268 150)" fill="#b0804f"/>
+    <path d="M222 140 L232 112 L246 134Z" fill="#7d5430"/>
+    <circle cx="256" cy="136" r="5" fill="#222"/>
+    <path d="M214 190 Q204 150 224 126 L236 128 Q222 156 230 192Z" fill="#6b4a2f"/>
+  </g>
+  <g id="leg-hind-near" fill="#9c6b3f">
+    <rect x="86" y="228" width="22" height="150" rx="10"/>
+    <rect x="84" y="372" width="28" height="14" rx="5" fill="#2f2c3b"/>
+  </g>
+  <g id="leg-fore-near" fill="#9c6b3f">
+    <rect x="192" y="228" width="22" height="150" rx="10" transform="translate(0 0)"/>
+    <rect x="190" y="372" width="28" height="14" rx="5" fill="#2f2c3b"/>
+  </g>
+</svg>
