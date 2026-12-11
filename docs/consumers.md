@@ -46,6 +46,8 @@ a shin follows its leg; a prop with only a `parent` stays in the hand while the 
 pivot of its own needed) and an `own` movement (a looped movement of the hero that turns this
 part all the time, standing or walking, e.g. a tail; the part needs a `pivot`). Sample:
 `samples/assets-parts.yaml`. `assembly capabilities --json` lists them under `rig_features`.
+A four-legged hero is the same data: four `leg*` parts, a `walk` whose phases turn every leg
+(the check names a leg left still); sample `samples/assets-quadruped.yaml`.
 
 **Accept:** `assembly check` names no hero problem.
 

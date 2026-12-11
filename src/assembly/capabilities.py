@@ -68,7 +68,7 @@ REMOTION_2D = Capabilities(
     poses=("idle", "talking", "point", "shrug", "laugh"),
     movements=("walk", "wave", "sit", "carry", "look_around", "hands_on_hips", "head_shake"),
     views=("side", "back"),
-    rig_features=("held_part", "own_animation"),
+    rig_features=("held_part", "own_animation", "quadruped"),
 )
 
 # What a movement needs of a hero's parts to be drawn at all: some part of the hero whose id

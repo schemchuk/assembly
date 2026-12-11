@@ -12,7 +12,7 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   the frame, eased, head kept whole; record `render/v1.2` `acts`; golden `cross-*`; PR #35).
   **T19 done** (render removes its Remotion bundle from /tmp; PR #36). **T20 done** (his word: no
   crab walks: hero `facing: front` + `views` `side`/`back`, picked by the crossing's direction,
-  check names a missing view, `capabilities` lists `views`; golden `views-*`). **T16 done** (#38). **T17 done** (held part `parent`, own animation `own`, `rig_features` in capabilities; PR open). **Next step: T18.** T18 needs the
+  check names a missing view, `capabilities` lists `views`; golden `views-*`). **T16 done** (#38). **T17 done** (#39). **T18 done** (quadruped sample, golden `quad-*`, `rig_features` `quadruped`, pilot accepted: see T18; PR open). **Cycle 3 is complete.** Needed from the consumer (Hivewood, not done from here): (1) write `acts` for walkers and Гнідко in `assets.yaml`: episode 013 has none, so nothing walks in the assembly render (director `moves` with `from`/`to` in the plan); (2) wire `rig.points[part].parent` (the trident follows the hand) and `rig.points[part].own` (the tail swishes standing); (3) optional: a true four-beat walk for Гнідко (his legs go in diagonal pairs); (4) its `style.yaml` is drawn since T49, so its classic daily path is only checked by assembly's golden frames. Older note: T18 needed the
   consumer's pilot (Hivewood T43).
 - **Gate:** 5, code. Tasks in `docs/03-tasks.md` (T01-T11; cycle 2 `G01`-`G07`).
 - **Cycle 2 (2026-12-10):** generated sound effects and music through ElevenLabs (issue #15;
