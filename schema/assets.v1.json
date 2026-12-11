@@ -156,7 +156,8 @@
                 "type": "object",
                 "propertyNames": { "$ref": "#/$defs/id" },
                 "properties": {
-                  "parent": { "description": "A part whose turn this one follows (a shin follows its leg); this one then turns around its own `pivot` on top. The parent needs a pivot too. Added in T16.", "$ref": "#/$defs/id" }
+                  "parent": { "description": "A part whose turn this one follows (a shin follows its leg, a held prop its hand); this one then turns around its own `pivot` on top, if it has one. The parent needs a pivot too (the head and the arms have theirs). Added in T16; a held part in T17.", "$ref": "#/$defs/id" },
+                  "own": { "description": "A looped movement of this hero that turns this part all the time, standing or walking, besides what the hero's movement does with it (a tail). The part needs a `pivot`. Added in T17.", "$ref": "#/$defs/id" }
                 },
                 "additionalProperties": { "$ref": "#/$defs/point" }
               }
