@@ -49,10 +49,12 @@ TRANSITIONS = SAMPLES / "transitions.json"
 WALK = SAMPLES / "walk.json"
 LAYERS = SAMPLES / "layers.json"
 CROSS = SAMPLES / "cross.json"
+MOVES = SAMPLES / "moves.json"  # wave, sit, carry, look_around, hands_on_hips, head_shake (T16)
 VIEWS = SAMPLES / "views.json"  # a hero with a side and a back view crossing three ways (T20)
 LAYER_ASSETS = SAMPLES / "assets-layers.yaml"  # the assets of the layered plan (T15)
 RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
 CROSS_ASSETS = SAMPLES / "assets-cross.yaml"  # the assets of the crossing plan (T14)
+MOVES_ASSETS = SAMPLES / "assets-moves.yaml"  # the assets of the movements plan (T16)
 VIEWS_ASSETS = SAMPLES / "assets-views.yaml"  # the assets of the views plan (T20)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
@@ -109,6 +111,8 @@ def sample_timeline(
     default = (
         RIG_ASSETS
         if plan_path == WALK
+        else MOVES_ASSETS
+        if plan_path == MOVES
         else CROSS_ASSETS
         if plan_path == CROSS
         else VIEWS_ASSETS
@@ -174,6 +178,18 @@ def walk_frames(timeline: dict[str, Any]) -> dict[str, int]:
     return {f"walk-{k + 1}": act["start"] + k * move["cycle"] // count for k in range(count + 1)}
 
 
+def moves_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the movements plan: ``moves-<move>-a|b`` of each act, a quarter and half
+    way through its cycle (the two ends of a swing; for a loop of two phases the first and last)."""
+    out: dict[str, int] = {}
+    for shot in timeline["shots"]:
+        for act in shot.get("acts", []):
+            cycle = timeline["heroes"][act["who"]]["moves"][act["move"]]["cycle"]
+            out[f"moves-{act['move']}-a"] = act["start"] + cycle // 4
+            out[f"moves-{act['move']}-b"] = act["start"] + cycle // 2
+    return out
+
+
 def layers_frames(timeline: dict[str, Any]) -> dict[str, int]:
     """Frame names of the layers plan: ``layers-<move>-mid|end`` of each shot (the layers
     part as the camera moves, so the first frame is the same as a flat scene's)."""
@@ -209,6 +225,7 @@ PLANS = {
     "camera": CAMERA,
     "transitions": TRANSITIONS,
     "walk": WALK,
+    "moves": MOVES,
     "layers": LAYERS,
     "cross": CROSS,
     "views": VIEWS,
@@ -222,6 +239,8 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return transition_frames(timeline)
     if plan_path == WALK:
         return walk_frames(timeline)
+    if plan_path == MOVES:
+        return moves_frames(timeline)
     if plan_path == LAYERS:
         return layers_frames(timeline)
     if plan_path == CROSS:

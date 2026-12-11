@@ -57,7 +57,7 @@ HERO_PARTS = (
     "arm-front",
 )
 # What a movement phase may hold besides turns of parts (assets/v1.5).
-PHASE_WHOLE = ("lift", "sway")
+PHASE_WHOLE = ("lift", "sway", "turn")
 # The part a turn goes around, when the rig names it by one of its shoulder / neck points.
 FIXED_PIVOTS = {"head": "neck", "arm-front": "front", "arm-back": "back"}
 SVG_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
@@ -310,9 +310,18 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
     parts = set(parts_of(hero))
     rig = hero["rig"]
     points = rig.get("points", {})
-    for part in points:
+    for part, joints in points.items():
         if part not in parts:
             yield f"{where}: rig.points names {part!r}, which is not a part of the hero"
+        parent = joints.get("parent")
+        if parent is not None and parent not in parts:
+            yield f"{where}: rig.points.{part}.parent {parent!r} is not a part of the hero"
+        elif (
+            parent is not None
+            and parent not in FIXED_PIVOTS
+            and "pivot" not in points.get(parent, {})
+        ):
+            yield f"{where}: rig.points.{part}.parent {parent!r} has no pivot"
     for name, move in hero.get("moves", {}).items():
         if len(move["phases"]) > move["cycle"]:
             count = len(move["phases"])

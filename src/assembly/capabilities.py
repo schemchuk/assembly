@@ -65,13 +65,21 @@ REMOTION_2D = Capabilities(
     ),
     transitions=("cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"),
     poses=("idle", "talking", "point", "shrug", "laugh"),
-    movements=("walk",),
+    movements=("walk", "wave", "sit", "carry", "look_around", "hands_on_hips", "head_shake"),
     views=("side", "back"),
 )
 
 # What a movement needs of a hero's parts to be drawn at all: some part of the hero whose id
 # starts with one of these (a hero without legs cannot walk).
-MOVEMENT_NEEDS = {"walk": ("leg",)}
+MOVEMENT_NEEDS = {
+    "walk": ("leg",),
+    "wave": ("arm",),
+    "sit": ("leg",),
+    "carry": ("arm",),
+    "look_around": ("head",),
+    "hands_on_hips": ("arm",),
+    "head_shake": ("head",),
+}
 
 ADAPTERS = {REMOTION_2D.adapter: REMOTION_2D}
 DEFAULT = REMOTION_2D

@@ -51,7 +51,15 @@ def test_the_sample_walk_passes_the_check(
 
 def test_capabilities_list_walk(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["capabilities", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["movements"] == ["walk"]
+    assert json.loads(capsys.readouterr().out)["movements"] == [
+        "walk",
+        "wave",
+        "sit",
+        "carry",
+        "look_around",
+        "hands_on_hips",
+        "head_shake",
+    ]
 
 
 def test_a_movement_the_adapter_cannot_draw_is_named(

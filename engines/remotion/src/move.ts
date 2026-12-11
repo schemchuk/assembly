@@ -9,9 +9,10 @@ export type Turns = {
   turns: Record<string, number>; // part id -> degrees around its pivot
   lift: number; // viewBox units the whole figure goes up
   sway: number; // degrees the whole figure leans around its feet
+  turn: number; // -1..1, the head looks to the left / right: it narrows and shifts (T16)
 };
 
-const WHOLE = ["lift", "sway"];
+const WHOLE = ["lift", "sway", "turn"];
 
 // Slow in, slow out between two phases.
 const ease = (t: number): number => t * t * (3 - 2 * t);
@@ -38,5 +39,5 @@ export const turnsAt = (move: Movement, frames: number): Turns => {
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (!WHOLE.includes(key)) turns[key] = mix(key);
   }
-  return { turns, lift: mix("lift"), sway: mix("sway") };
+  return { turns, lift: mix("lift"), sway: mix("sway"), turn: mix("turn") };
 };

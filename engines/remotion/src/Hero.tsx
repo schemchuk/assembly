@@ -46,6 +46,10 @@ const pivotOf = (rig: Rig, id: string): [number, number] | null =>
   id in FIXED_PIVOTS ? rig[FIXED_PIVOTS[id]] : (rig.points?.[id]?.pivot ?? null);
 
 // The SVG's own inline `display` is overridden with !important; turns use viewBox units.
+// A part with a `parent` (a shin) follows its parent's turn about the parent's pivot and then
+// turns about its own (a bent knee). A head turn (`turn`, T16) narrows the head and shifts it
+// toward the side it looks to, eyes and mouths go further; the ground shadow (a group with id
+// `shadow`) stays on the ground while the figure goes up or down.
 const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): string => {
   const part = (id: string) => `${scope} [id="${id}"]`;
   const visible = (id: string, on: boolean) =>
@@ -53,6 +57,11 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
   const turn = (id: string, deg: number, [x, y]: [number, number]) =>
     `${part(id)}{transform:rotate(${deg.toFixed(2)}deg);transform-box:view-box;` +
     `transform-origin:${x}px ${y}px}`;
+  const turns = move?.turns ?? {};
+  const look = move?.turn ?? 0;
+  const lift = pose.lift + (move?.lift ?? 0);
+  const head = turns.head ?? pose.head;
+  const [nx, ny] = rig.neck;
   return [
     `${scope} svg{width:100%;height:100%;display:block;overflow:visible}`,
     visible("mouth-closed", pose.mouth === 0),
@@ -60,13 +69,32 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
     visible("mouth-wide", pose.mouth === 2),
     visible("eyes-open", !pose.eyesClosed),
     visible("eyes-closed", pose.eyesClosed),
-    turn("head", pose.head, rig.neck),
+    look
+      ? `${part("head")}{transform:translateX(${(look * 7).toFixed(2)}px) rotate(${head.toFixed(2)}deg) ` +
+        `scaleX(${(1 - 0.2 * Math.abs(look)).toFixed(3)});transform-box:view-box;transform-origin:${nx}px ${ny}px}`
+      : turn("head", pose.head, rig.neck),
     turn("arm-front", pose.front, rig.front),
     turn("arm-back", pose.back, rig.back),
+    ...(look
+      ? [`${scope} [id^="eyes-"],${scope} [id^="mouth-"]{transform:translateX(${(look * 9).toFixed(2)}px)}`]
+      : []),
+    ...(lift ? [`${part("shadow")}{transform:translateY(${lift.toFixed(2)}px)}`] : []),
     // A playing movement turns its parts after the gesture, so it wins where both turn one.
-    ...Object.entries(move?.turns ?? {}).flatMap(([id, deg]) => {
+    ...Object.entries(turns).flatMap(([id, deg]) => {
       const pivot = pivotOf(rig, id);
-      return pivot ? [turn(id, deg, pivot)] : [];
+      if (!pivot) return [];
+      if (id === "head" && look) return [];
+      const parent = rig.points?.[id]?.parent;
+      const above = parent ? pivotOf(rig, parent) : null;
+      if (!parent || !above) return [turn(id, deg, pivot)];
+      const [px, py] = above;
+      const [x, y] = pivot;
+      return [
+        `${part(id)}{transform-box:view-box;transform-origin:0 0;` +
+          `transform:translate(${px}px,${py}px) rotate(${(turns[parent] ?? 0).toFixed(2)}deg) ` +
+          `translate(${-px}px,${-py}px) translate(${x}px,${y}px) rotate(${deg.toFixed(2)}deg) ` +
+          `translate(${-x}px,${-y}px)}`,
+      ];
     }),
   ].join("\n");
 };
