@@ -65,8 +65,12 @@ export type Rig = {
   blink?: number;
   holds?: boolean;
   head_width?: number; // viewBox units, centred on the neck
-  // per part: `pivot`, `knee`, ... and `parent`, the part whose turn this one follows (a shin)
-  points?: Record<string, { pivot?: Point; knee?: Point; parent?: string; [joint: string]: Point | string | undefined }>;
+  // per part: `pivot`, `knee`, ..., `parent`, the part whose turn this one follows (a shin, a held
+  // prop) and `own`, the looped movement this part plays all the time, standing or walking (a tail)
+  points?: Record<
+    string,
+    { pivot?: Point; knee?: Point; parent?: string; own?: string; [joint: string]: Point | string | undefined }
+  >;
 };
 
 // A movement as data (assets/v1.5): phases of turns by part id (degrees), `lift`, `sway`.

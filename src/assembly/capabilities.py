@@ -25,6 +25,7 @@ class Capabilities:
     poses: tuple[str, ...]  # hero poses the engine draws (assets/v1 voice line `pose`)
     movements: tuple[str, ...]  # hero movements the engine interprets (assets/v1.5 `acts`)
     views: tuple[str, ...]  # hero views besides the front the engine draws (assets/v1.5, T20)
+    rig_features: tuple[str, ...]  # what a rig may ask of the engine (assets/v1.5, T17)
 
     def supports(self, field: str, value: str) -> bool:
         allowed: tuple[str, ...] = getattr(self, FIELDS[field])
@@ -67,6 +68,7 @@ REMOTION_2D = Capabilities(
     poses=("idle", "talking", "point", "shrug", "laugh"),
     movements=("walk", "wave", "sit", "carry", "look_around", "hands_on_hips", "head_shake"),
     views=("side", "back"),
+    rig_features=("held_part", "own_animation"),
 )
 
 # What a movement needs of a hero's parts to be drawn at all: some part of the hero whose id

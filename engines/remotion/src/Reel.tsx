@@ -10,7 +10,7 @@ import {
 import { camera, layerStyle } from "./camera";
 import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
-import { actAt, turnsAt } from "./move";
+import { actAt, turnsAt, withOwn } from "./move";
 import { poseOf, speaking } from "./pose";
 import { stageOf, viewOf } from "./stage";
 import { look, span } from "./transition";
@@ -90,7 +90,7 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
                 rig={art.rig}
                 // A moving hero's idle head sway stops: the movement owns its parts.
                 pose={act && !line ? { ...pose, head: 0 } : pose}
-                move={act && movement ? turnsAt(movement, frame - act.start) : null}
+                move={withOwn(act && movement ? turnsAt(movement, frame - act.start) : null, art.rig, art.moves, frame)}
                 flip={flip}
                 style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
               />

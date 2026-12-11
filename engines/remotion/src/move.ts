@@ -1,4 +1,4 @@
-import type { Act, Movement, Shot } from "./types";
+import type { Act, Movement, Rig, Shot } from "./types";
 
 // The movement interpreter (assets/v1.5, ADR 014): a movement is data, a few phases the
 // render blends one into the next. A pure function of the frame, so every render of a frame
@@ -40,4 +40,23 @@ export const turnsAt = (move: Movement, frames: number): Turns => {
     if (!WHOLE.includes(key)) turns[key] = mix(key);
   }
   return { turns, lift: mix("lift"), sway: mix("sway"), turn: mix("turn") };
+};
+
+// A part with its own movement (T17, `rig.points[part].own`) plays it all the time, standing or
+// walking, besides what the hero's movement does with it. The shot's own frame drives it.
+export const withOwn = (
+  base: Turns | null,
+  rig: Rig,
+  moves: Record<string, Movement> | undefined,
+  frame: number,
+): Turns | null => {
+  let out = base;
+  for (const [id, joints] of Object.entries(rig.points ?? {})) {
+    const movement = joints.own ? moves?.[joints.own] : undefined;
+    if (!movement) continue;
+    const add = turnsAt(movement, frame).turns[id] ?? 0;
+    out = out ?? { turns: {}, lift: 0, sway: 0, turn: 0 };
+    out = { ...out, turns: { ...out.turns, [id]: (out.turns[id] ?? 0) + add } };
+  }
+  return out;
 };

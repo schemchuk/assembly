@@ -62,6 +62,25 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
   const lift = pose.lift + (move?.lift ?? 0);
   const head = turns.head ?? pose.head;
   const [nx, ny] = rig.neck;
+  // The turn a part has now: the movement's, else the gesture's (head and arms).
+  const angle = (id: string): number =>
+    turns[id] ??
+    (id === "head" ? head : id === "arm-front" ? pose.front : id === "arm-back" ? pose.back : 0);
+  // A part that follows its parent's turn about the parent's pivot, then turns about its own.
+  const follow = (
+    id: string,
+    [px, py]: [number, number],
+    parentDeg: number,
+    own: [number, number] | null,
+    deg: number,
+  ): string =>
+    `${part(id)}{transform-box:view-box;transform-origin:0 0;` +
+    `transform:translate(${px}px,${py}px) rotate(${parentDeg.toFixed(2)}deg) ` +
+    `translate(${-px}px,${-py}px)` +
+    (own
+      ? ` translate(${own[0]}px,${own[1]}px) rotate(${deg.toFixed(2)}deg) translate(${-own[0]}px,${-own[1]}px)`
+      : "") +
+    `}`;
   return [
     `${scope} svg{width:100%;height:100%;display:block;overflow:visible}`,
     visible("mouth-closed", pose.mouth === 0),
@@ -87,14 +106,13 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
       const parent = rig.points?.[id]?.parent;
       const above = parent ? pivotOf(rig, parent) : null;
       if (!parent || !above) return [turn(id, deg, pivot)];
-      const [px, py] = above;
-      const [x, y] = pivot;
-      return [
-        `${part(id)}{transform-box:view-box;transform-origin:0 0;` +
-          `transform:translate(${px}px,${py}px) rotate(${(turns[parent] ?? 0).toFixed(2)}deg) ` +
-          `translate(${-px}px,${-py}px) translate(${x}px,${y}px) rotate(${deg.toFixed(2)}deg) ` +
-          `translate(${-x}px,${-y}px)}`,
-      ];
+      return [follow(id, above, angle(parent), pivot, deg)];
+    }),
+    // A held part (T17): a part with a `parent` that no movement turns follows its parent all
+    // the same, so a prop stays in the hand while the arm swings.
+    ...Object.entries(rig.points ?? {}).flatMap(([id, joints]) => {
+      const above = joints.parent && !(id in turns) ? pivotOf(rig, joints.parent) : null;
+      return joints.parent && above ? [follow(id, above, angle(joints.parent), null, 0)] : [];
     }),
   ].join("\n");
 };

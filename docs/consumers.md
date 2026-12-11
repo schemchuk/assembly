@@ -35,9 +35,17 @@ One SVG per hero with the groups `legs`, `arm-back`, `body`, `head` (holding
 Its rig in the YAML: `viewbox` [w, h], `neck`, `front` and `back` shoulder points,
 optional `blink` (frame offset), `holds` (the back hand holds a prop) and `head_width` (the
 head with ears and hat, in viewBox units, centred on the neck; default 0.7 of the neck
-height; the camera keeps it whole in frame). `poses`: the
+height; the camera keeps it whole in frame). The head is the box from the top of the figure
+down to `neck`, so put `neck` where the head ends (a horse's chin), not mid-head: a close shot
+frames exactly that box. `poses`: the
 ones it may take, from what the adapter draws (`idle`, `talking`, `point`, `shrug`,
 `laugh` in remotion-2d).
+
+A rig may also name, per part in `rig.points`, a `parent` (the part whose turn this one follows:
+a shin follows its leg; a prop with only a `parent` stays in the hand while the arm swings, no
+pivot of its own needed) and an `own` movement (a looped movement of the hero that turns this
+part all the time, standing or walking, e.g. a tail; the part needs a `pivot`). Sample:
+`samples/assets-parts.yaml`. `assembly capabilities --json` lists them under `rig_features`.
 
 **Accept:** `assembly check` names no hero problem.
 

@@ -1,0 +1,47 @@
+{
+  "contract": "shotplan/v1",
+  "id": "plan-parts-001",
+  "script_id": "parts-001",
+  "style": "lively-comedy",
+  "made_at": "2026-12-10T12:00:00Z",
+  "length_s": 4,
+  "format": {
+    "aspect": "9:16"
+  },
+  "shots": [
+    {
+      "id": "p1",
+      "beat_id": "b1",
+      "start_s": 0,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker walks in place, the stick in his hand, the tail wagging.",
+      "transition": "cut"
+    },
+    {
+      "id": "p2",
+      "beat_id": "b1",
+      "start_s": 2,
+      "length_s": 2,
+      "size": "full",
+      "angle": "eye",
+      "move": "static",
+      "frame": [
+        {
+          "who": "walker",
+          "where": "center"
+        }
+      ],
+      "action": "The walker stands, only the tail wags.",
+      "transition": "end"
+    }
+  ]
+}

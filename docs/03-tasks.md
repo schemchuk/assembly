@@ -289,6 +289,7 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
 - **Accept:** one golden frame set per movement on the sample rig.
 
 ## T17 — Rig features: held part, own-animation part
+- **Done** (2026-12-11, `feat/T17-held-own-parts`). Held part: a part with a `parent` in `rig.points` follows the parent's turn (the movement's, else the gesture's) even when no movement turns it, so a prop stays in the hand while the arm swings; it needs no pivot of its own. Own animation: `rig.points[part].own` names a looped movement of the hero that turns that part all the time, standing or walking (the shot's frame drives it, added to what a playing movement does with it); the loader names an own movement the hero lacks, one that does not loop or does not turn the part, and a part without a pivot. `capabilities --json` lists `rig_features`: `held_part`, `own_animation`. Sample `samples/assets-parts.yaml` + `parts.json` + `heroes/rig-human-prop.svg`; golden `parts-held-a|b`, `parts-own-a|b` (the other 93 unchanged). The quadruped is T18.
 - Depends on: T13. A part marked `holds` stays put while the arm moves; a part with its own
   movement (a tail) animates independently of the playing movement.
 - **Accept:** a golden pair: a held part stays aligned under `walk`; the own-animation part

@@ -322,6 +322,18 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
             and "pivot" not in points.get(parent, {})
         ):
             yield f"{where}: rig.points.{part}.parent {parent!r} has no pivot"
+        own = joints.get("own")
+        if own is not None:
+            moves = hero.get("moves", {})
+            if own not in moves:
+                yield f"{where}: rig.points.{part}.own {own!r} is not a movement of the hero"
+            else:
+                if moves[own].get("loop") is False:
+                    yield f"{where}: rig.points.{part}.own {own!r} must loop (loop: false)"
+                if not any(part in phase for phase in moves[own]["phases"]):
+                    yield f"{where}: rig.points.{part}.own {own!r} does not turn {part!r}"
+            if "pivot" not in joints:
+                yield f"{where}: rig.points.{part}.own needs rig.points.{part}.pivot"
     for name, move in hero.get("moves", {}).items():
         if len(move["phases"]) > move["cycle"]:
             count = len(move["phases"])
