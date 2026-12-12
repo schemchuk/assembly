@@ -157,7 +157,11 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     safe area: the upper band by default, clear of faces and of a phone's controls, or just
     above the controls, by the profile's `captions_at: top | bottom` (assets/v1.3, issue
     #11; at 1080 x 1920 the safe area is top 260 px, sides 90 px, bottom 560 px; a wide
-    frame keeps a tenth on every side) (Noto Sans Bold from npm, Latin and Cyrillic); the
+    frame keeps a tenth on every side) (Noto Sans Bold from npm, Latin and Cyrillic). A line
+    longer than three rows comes in pages, cut at single spaces, one after another over the
+    line's frames (each page its share of the characters, or from its first word's timing
+    word by word), same `line_id`; the pages joined by one space are the line's text, so a
+    long German line no longer runs down over a close-up's face (beekeeper 008). The
     profile's `captions`
     (assets/v1.2) picks `line` (default), `words` (all words shown, the one being said
     lit, from the line's word timings) or `none`. The test runs the engine's own

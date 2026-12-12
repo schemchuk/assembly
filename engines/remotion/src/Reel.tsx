@@ -134,7 +134,7 @@ export const Reel: React.FC<Timeline> = (timeline) => (
     })}
     {timeline.captions.map((caption) => (
       <Sequence
-        key={caption.line_id}
+        key={`${caption.line_id}@${caption.start}`}
         from={caption.start}
         durationInFrames={caption.frames}
         name={`caption ${caption.line_id}`}
