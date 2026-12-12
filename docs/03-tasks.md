@@ -332,3 +332,31 @@ generic CC0 rigs made in this repo, never a consumer's heroes.
 - Depends on: T14. The consumer (hivewood T53 draws the views, T54 writes them).
 - **Accept:** golden frames of a side, a toward-viewer and an away walk; a missing view, a view
   without the movement and a view with another viewbox fail by name.
+
+## Cycle 4: the beekeeper factory as the second consumer (factory ADR 013)
+
+Status: approved 2026-12-12 (his "так" to the producer's plan for the factory, its spec F8,
+roadmap M7). Same rules as above. The consumer is the beekeeper factory
+(`~/VS_Code_projects/beekeeper-ai-integrator`, its T51-T54); samples stay generic CC0.
+
+## T21 — A scene per shot
+- Depends on: director T20 (`shotplan/v1.3`, a `place` per shot; copy of its schema pinned).
+- Today a render draws one scene under every shot (`render.pick_scene`: `--scene`, else the
+  first). Change: a shot with a `place` is drawn on the scene of that id in `assets.yaml`
+  (layers and parallax as T15); a shot without one keeps today's choice. `assembly check`
+  names a place with no scene. A cut between two places is a plain cut of the plan's
+  transition; heroes keep their `frame` places.
+- **Accept:** golden frames of a two-shot plan on two scenes; a plan without places renders
+  byte-identical to before (all earlier golden frames unchanged); a missing scene fails by name.
+
+## T22 — A flying hero
+- Depends on: T17 (own-animation part). The factory's bee flies: wings as an own animation,
+  no legs to walk on.
+- Change: a hero may say `moves: fly` with no `leg*` parts: standing it hovers (a small,
+  seeded bob of the whole hero, wings on their own loop); crossing the frame (`from` / `to`,
+  T14) it flies along a gentle arc instead of the walk phases, the view as T20. The loader
+  names a `walk` on a hero without legs. `capabilities --json` lists `rig_features` `flying`
+  and `movements` `fly`.
+- **Accept:** golden frames of a generic flyer hovering and flying across, wings moving in
+  both; earlier golden frames unchanged; a walk asked of a legless hero fails by name.
+
