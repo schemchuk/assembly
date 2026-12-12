@@ -75,7 +75,8 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    a hero id; every `line_ids[]` a voice line id; `sound` (the director's short text) asks
    for the sound whose id is that text in lower case with each run of other characters a
    `-` ("plate scrape" -> `plate-scrape`); `format.aspect` needs a profile of that aspect.
-   A v1 plan names no scene, so the scene choice is the render's (T06), not the check's.
+   A shot's `place` (`shotplan/v1.3`) must be a scene id in the assets (T21); a shot without
+   one is drawn on the render's scene (T06).
 6. **2D camera**: a shot is the scene plus heroes placed by `frame.where`; shot size sets a
    crop and scale around the speaking hero (or the frame's center), angle shifts the
    horizon and tilts, a move interpolates the crop over the shot, `handheld` adds seeded
@@ -120,8 +121,8 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     temporary staging dir outside both repos, holding read-only copies of the files the
     timeline uses (changed in T06, 2026-12-05: Remotion's static server refuses symlinks;
     the dir is removed after every run); assembly writes only the output video and its
-    record (spec AC 7). Until a plan names scenes, a render draws the first scene of the
-    assets or the one `--scene` names.
+    record (spec AC 7). A shot with a `place` is drawn on the scene of that id (T21); a shot
+    without one on the scene `--scene` names, else the first of the assets.
     T10 (2026-12-05): the engine renders through `engines/remotion/render.mjs`, not
     `remotion render`. Remotion's own video path hands raw frames to its encoder, and the
     same timeline came out a few pixels different from run to run (a different output

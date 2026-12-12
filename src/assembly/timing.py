@@ -240,6 +240,8 @@ def build(
             "transition": shot.get("transition", "cut"),
             "lines": lines,
         }
+        if "place" in shot:
+            item["place"] = shot["place"]
         if "sound" in shot:
             sound = sounds[sound_id(shot["sound"])]
             item["sound"] = {"id": sound["id"], "audio": sound["audio"], "start": cursor}

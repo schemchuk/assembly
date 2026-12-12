@@ -15,6 +15,8 @@ Generic assets made for this repo for the golden frames (ADR 009), all CC0-1.0:
   right and back (`acts` with `from`, `to`); start, middle and end are golden frames (T14).
 - `layers.json` (`shotplan/v1`) with `assets-layers.yaml` (`assets/v1.5`): a hero before the
   three-layer scene under `push_in` and `truck`, profile `parallax: 0.5` (T15).
+- `places.json` (`shotplan/v1.3`) with `assets-places.yaml`: two shots, one in the layered
+  meadow and one in the room, each by its `place`; golden frames `places-p1`, `places-p2` (T21).
 - `heroes/rig-quadruped.svg`, `assets-quadruped.yaml`, `quadruped.json`: a four-legged rig (side view) with a four-beat walk and a swishing tail; the four beats and the closing fifth are golden frames `quad-1`..`quad-5` (T18).
 - `plan.json` (`shotplan/v1`) and `assets.yaml` (`assets/v1.2`, captions word by word; line
   `l1` has word timings): six shots that show idle, a blink, talking, each pose and depth.

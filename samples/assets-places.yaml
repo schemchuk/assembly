@@ -1,0 +1,37 @@
+# Generic sample of a scene per shot (shotplan/v1.3 place, T21): two scenes, a flat room and a
+# layered meadow; each shot of `places.json` names one. Made for assembly's tests, CC0-1.0.
+contract: assets/v1.5
+project: places-sample
+profiles:
+  golden:
+    aspect: "9:16"
+    width: 360
+    height: 640
+    fps: 30
+    parallax: 0.5
+heroes:
+  - id: walker
+    svg: heroes/hero.svg
+    rig: { viewbox: [300, 400], neck: [150, 165], front: [208, 188], back: [92, 188], blink: 0, head_width: 146 }
+    poses: [idle]
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+scenes:
+  - id: room
+    image: scenes/room.svg
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+  - id: meadow
+    image: scenes/layers/ground.svg
+    layers:
+      - { image: scenes/layers/sky.svg, depth: 1 }
+      - { image: scenes/layers/hills.svg, depth: 0.6 }
+      - { image: scenes/layers/ground.svg, depth: 0 }
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

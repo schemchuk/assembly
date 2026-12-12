@@ -31,6 +31,7 @@ export type Shot = {
   transition: string;
   frame: Member[];
   acts?: Act[];
+  scene?: Scene; // the scene of the shot's `place` (T21), else the timeline's
   action: string;
   lines: Line[];
   in: Join; // how the shot comes in: the previous shot's transition
@@ -104,6 +105,8 @@ export type HeroAsset = {
   views?: { side?: View; back?: View };
 };
 
+export type Scene = { id: string; image: string; layers?: { image: string; depth: number }[] };
+
 export type Timeline = {
   format: number;
   plan_id: string;
@@ -111,7 +114,7 @@ export type Timeline = {
   height: number;
   fps: number;
   frames: number;
-  scene: { id: string; image: string; layers?: { image: string; depth: number }[] } | null;
+  scene: Scene | null;
   heroes: Record<string, HeroAsset>;
   shots: Shot[];
   captions: Caption[];
