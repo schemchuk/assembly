@@ -172,7 +172,7 @@
           "items": { "$ref": "#/$defs/id" }
         },
         "moves": {
-          "description": "Movements as data, by movement id (walk, wave, ...). Added in assets/v1.5.",
+          "description": "Movements as data, by movement id (walk, wave, ...). Added in assets/v1.5. A hero without `leg*` parts may not list `walk`; listing `fly` it is a flyer (T22): standing it plays `fly` all the time (hover, e.g. a `lift` bob), and a crossing act with move `fly` goes along a gentle arc.",
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/id" },
           "additionalProperties": { "$ref": "#/$defs/movement" }

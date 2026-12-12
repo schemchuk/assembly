@@ -50,7 +50,7 @@ const pivotOf = (rig: Rig, id: string): [number, number] | null =>
 // turns about its own (a bent knee). A head turn (`turn`, T16) narrows the head and shifts it
 // toward the side it looks to, eyes and mouths go further; the ground shadow (a group with id
 // `shadow`) stays on the ground while the figure goes up or down.
-const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): string => {
+const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null, air = 0): string => {
   const part = (id: string) => `${scope} [id="${id}"]`;
   const visible = (id: string, on: boolean) =>
     `${part(id)}{display:${on ? "inline" : "none"} !important}`;
@@ -60,6 +60,7 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
   const turns = move?.turns ?? {};
   const look = move?.turn ?? 0;
   const lift = pose.lift + (move?.lift ?? 0);
+  const ground = lift + air; // how far down the shadow goes to stay on the ground
   const head = turns.head ?? pose.head;
   const [nx, ny] = rig.neck;
   // The turn a part has now: the movement's, else the gesture's (head and arms).
@@ -97,7 +98,7 @@ const poseCss = (scope: string, rig: Rig, pose: Pose, move: Turns | null): strin
     ...(look
       ? [`${scope} [id^="eyes-"],${scope} [id^="mouth-"]{transform:translateX(${(look * 9).toFixed(2)}px)}`]
       : []),
-    ...(lift ? [`${part("shadow")}{transform:translateY(${lift.toFixed(2)}px)}`] : []),
+    ...(ground ? [`${part("shadow")}{transform:translateY(${ground.toFixed(2)}px)}`] : []),
     // A playing movement turns its parts after the gesture, so it wins where both turn one.
     ...Object.entries(turns).flatMap(([id, deg]) => {
       const pivot = pivotOf(rig, id);
@@ -123,8 +124,9 @@ export const Hero: React.FC<{
   pose: Pose;
   move?: Turns | null;
   flip?: boolean; // mirrored: the hero walks leftwards
+  air?: number; // viewBox units a flying hero is above its ground (T22): only the shadow knows
   style: React.CSSProperties;
-}> = ({ svg, rig, pose, move = null, flip = false, style }) => {
+}> = ({ svg, rig, pose, move = null, flip = false, air = 0, style }) => {
   const markup = useSvg(svg);
   const instance = useId(); // the same SVG may stand twice in one frame
   const scope = `[data-hero="${instance}"]`;
@@ -142,7 +144,7 @@ export const Hero: React.FC<{
         ...style,
       }}
     >
-      <style>{poseCss(scope, rig, pose, move)}</style>
+      <style>{poseCss(scope, rig, pose, move, air)}</style>
       {markup ? (
         <div style={{ width: "100%", height: "100%" }} dangerouslySetInnerHTML={{ __html: markup }} />
       ) : null}

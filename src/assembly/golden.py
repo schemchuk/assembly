@@ -11,7 +11,8 @@ four phases of ``walk`` and the fifth frame, which equals the first; ``transitio
 has one shot per transition (T09), and ``transition_frames`` names each join mid-way and the
 captions, line and word; ``layers.json`` has a layered scene under ``push_in`` and ``truck``
 (T15); ``cross.json`` has a rig crossing the frame left to right and back (T14);
-``places.json`` has two shots, each on the scene of its ``place`` (T21).
+``places.json`` has two shots, each on the scene of its ``place`` (T21); ``fly.json`` has a
+legless hero hovering, then flying across along an arc (T22).
 
 A frame matches when at most ``MAX_SHARE`` of its pixels differ by more than
 ``PIXEL_TOLERANCE`` in any channel: anti-aliasing passes, a moved arm does not.
@@ -55,6 +56,7 @@ PARTS = SAMPLES / "parts.json"  # a held stick and a wagging tail (T17)
 QUADRUPED = SAMPLES / "quadruped.json"  # a four-legged hero's four-beat walk (T18)
 VIEWS = SAMPLES / "views.json"  # a hero with a side and a back view crossing three ways (T20)
 PLACES = SAMPLES / "places.json"  # two shots, each on the scene of its place (T21)
+FLY = SAMPLES / "fly.json"  # a legless hero hovers, then flies across (T22)
 LAYER_ASSETS = SAMPLES / "assets-layers.yaml"  # the assets of the layered plan (T15)
 RIG_ASSETS = SAMPLES / "assets-rig.yaml"  # the assets of the plans that move a rig (T13)
 CROSS_ASSETS = SAMPLES / "assets-cross.yaml"  # the assets of the crossing plan (T14)
@@ -63,6 +65,7 @@ PARTS_ASSETS = SAMPLES / "assets-parts.yaml"  # the assets of the parts plan (T1
 QUADRUPED_ASSETS = SAMPLES / "assets-quadruped.yaml"  # the assets of the quadruped plan (T18)
 VIEWS_ASSETS = SAMPLES / "assets-views.yaml"  # the assets of the views plan (T20)
 PLACES_ASSETS = SAMPLES / "assets-places.yaml"  # the assets of the places plan (T21)
+FLY_ASSETS = SAMPLES / "assets-fly.yaml"  # the assets of the flying plan (T22)
 # Frame name -> frame number of the sample plan (30 fps, six shots of 45 frames).
 FRAMES = {
     "idle": 20,  # s1: both heroes stand, eyes open
@@ -132,6 +135,8 @@ def sample_timeline(
         if plan_path == LAYERS
         else PLACES_ASSETS
         if plan_path == PLACES
+        else FLY_ASSETS
+        if plan_path == FLY
         else SAMPLES / "assets.yaml"
     )
     found = assets_mod.load(assets_path or default)
@@ -263,6 +268,20 @@ def places_frames(timeline: dict[str, Any]) -> dict[str, int]:
     }
 
 
+def fly_frames(timeline: dict[str, Any]) -> dict[str, int]:
+    """Frame names of the flying plan: ``fly-hover-a|b`` (the hovering hero half a wing beat
+    apart) and ``fly-cross-start|mid|end`` (at ``from``, at the top of the arc, at ``to``)."""
+    hover, cross = timeline["shots"]
+    flap = timeline["heroes"]["flyer"]["moves"]["flap"]["cycle"]
+    return {
+        "fly-hover-a": hover["start"],
+        "fly-hover-b": hover["start"] + flap // 2,
+        "fly-cross-start": cross["start"],
+        "fly-cross-mid": cross["start"] + (cross["frames"] - 1) // 2,
+        "fly-cross-end": cross["start"] + cross["frames"] - 1,
+    }
+
+
 PLANS = {
     "plan": PLAN,
     "camera": CAMERA,
@@ -275,6 +294,7 @@ PLANS = {
     "parts": PARTS,
     "quadruped": QUADRUPED,
     "places": PLACES,
+    "fly": FLY,
 }
 
 
@@ -299,6 +319,8 @@ def frames_of(plan_path: Path, timeline: dict[str, Any]) -> dict[str, int]:
         return quadruped_frames(timeline)
     if plan_path == PLACES:
         return places_frames(timeline)
+    if plan_path == FLY:
+        return fly_frames(timeline)
     return FRAMES
 
 

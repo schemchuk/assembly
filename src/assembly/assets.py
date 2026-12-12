@@ -337,6 +337,9 @@ def rig_problems(where: str, hero: dict[str, Any]) -> Iterator[str]:
                 yield f"{where}: rig.points.{part}.own needs rig.points.{part}.pivot"
     legs = [part for part in parts_of(hero) if part.startswith("leg")]
     walk = hero.get("moves", {}).get("walk")
+    if walk is not None and not legs:
+        # A hero without legs (T22) cannot walk: a flyer lists `fly` instead.
+        yield f"{where}: move 'walk' needs a leg part; a hero without legs flies (move 'fly')"
     if len(legs) >= QUADRUPED_LEGS and walk is not None:
         # A four-legged hero (T18): its walk turns every leg, else a leg stands frozen.
         for leg in legs:

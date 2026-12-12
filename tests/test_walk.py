@@ -59,6 +59,7 @@ def test_capabilities_list_walk(capsys: pytest.CaptureFixture[str]) -> None:
         "look_around",
         "hands_on_hips",
         "head_shake",
+        "fly",
     ]
 
 

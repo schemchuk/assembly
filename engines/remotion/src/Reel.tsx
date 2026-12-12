@@ -10,7 +10,7 @@ import {
 import { camera, layerStyle } from "./camera";
 import { CaptionView } from "./Caption";
 import { Hero } from "./Hero";
-import { actAt, turnsAt, withOwn } from "./move";
+import { actAt, FLY, flies, hoverAt, turnsAt, withOwn } from "./move";
 import { poseOf, speaking } from "./pose";
 import { stageOf, viewOf } from "./stage";
 import { look, span } from "./transition";
@@ -83,6 +83,14 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
             const art = way === "front" ? hero : (hero.views?.[way] ?? hero);
             const movement = act ? art.moves?.[act.move] : undefined;
             const pose = poseOf(art.rig, line, frame);
+            // A flyer with no movement of its own now hovers (T22).
+            const hover = art.moves?.[FLY];
+            const played =
+              act && movement
+                ? turnsAt(movement, frame - act.start)
+                : !act && hover && flies(art)
+                  ? hoverAt(hover, who, frame)
+                  : null;
             const flip = hero.facing === "front" ? way === "side" && spot.flip : spot.flip;
             return (
               <Hero
@@ -91,8 +99,9 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
                 rig={art.rig}
                 // A moving hero's idle head sway stops: the movement owns its parts.
                 pose={act && !line ? { ...pose, head: 0 } : pose}
-                move={withOwn(act && movement ? turnsAt(movement, frame - act.start) : null, art.rig, art.moves, frame)}
+                move={withOwn(played, art.rig, art.moves, frame)}
                 flip={flip}
+                air={spot.air ? (spot.air / spot.height) * art.rig.viewbox[1] : 0}
                 style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
               />
             );

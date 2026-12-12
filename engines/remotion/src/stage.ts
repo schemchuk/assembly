@@ -11,6 +11,7 @@ export type Spot = {
   height: number;
   z: number;
   flip?: boolean;
+  air?: number; // px a flying hero is above its ground on its arc (T22): its shadow stays down
 };
 
 type Slot = { x: number; feet: number; scale: number; z: number };
@@ -26,12 +27,14 @@ const SLOTS: Record<Exclude<Where, "off_screen">, Slot> = {
 const BASE_HEIGHT = 0.42; // of the frame height ...
 const BASE_WIDTH = 0.4; // ... unless the hero would be wider than this share of the width
 const SHARE = 0.8; // heroes in one slot stand this many box widths apart
+const ARC = 0.08; // of the frame height: how far a flying hero rises half way across (T22)
 
 // A hero crossing the frame (T14): `t` is how far along, 0 at `from`, 1 at `to`.
 export type Crossing = {
   from: Exclude<Where, "off_screen">;
   to: Exclude<Where, "off_screen">;
   t: number;
+  fly?: boolean; // a flying hero (T22) goes along a gentle arc, not the straight line
 };
 
 // The view of a hero crossing from one word to another (T20; `assets.view_of` is the same):
@@ -57,7 +60,7 @@ const between = (c: Crossing): Slot => {
   const b = SLOTS[c.to];
   return {
     x: lerp(a.x, b.x, c.t),
-    feet: lerp(a.feet, b.feet, c.t),
+    feet: lerp(a.feet, b.feet, c.t) - (c.fly ? ARC * Math.sin(Math.PI * c.t) : 0),
     scale: lerp(a.scale, b.scale, c.t),
     z: Math.max(a.z, b.z),
   };
@@ -89,6 +92,7 @@ export const spots = (
       height: h,
       z: slot.z,
       ...(cross && SLOTS[cross.to].x < SLOTS[cross.from].x ? { flip: true } : {}),
+      ...(cross?.fly ? { air: ARC * Math.sin(Math.PI * cross.t) * height } : {}),
     });
   }
   return out;
@@ -101,14 +105,20 @@ const crossingsAt = (shot: Shot, frame: number, at?: number): Record<string, Cro
   for (const act of shot.acts ?? []) {
     if (!act.from || !act.to || out[act.who]) continue;
     const run = (frame - act.start) / Math.max(1, act.frames - 1);
-    out[act.who] = { from: act.from, to: act.to, t: at ?? ease(Math.min(1, Math.max(0, run))) };
+    out[act.who] = {
+      from: act.from,
+      to: act.to,
+      t: at ?? ease(Math.min(1, Math.max(0, run))),
+      ...(act.move === "fly" ? { fly: true } : {}),
+    };
   }
   return out;
 };
 
 // The stage of a shot: `at(frame)` where everyone stands then (what is drawn); `mid` with each
 // crossing hero half way, which the camera frames; `reach` every place a crossing hero stands
-// at its ends, so the framing keeps its whole head on every frame of the crossing (T14).
+// at its ends and half way (the top of a flyer's arc, T22), so the framing keeps its whole head
+// on every frame of the crossing (T14).
 export type Stage = {
   at: (frame: number) => Map<string, Spot>;
   mid: Map<string, Spot>;
@@ -125,7 +135,7 @@ export const stageOf = (
     spots(shot.frame, rigs, width, height, crossingsAt(shot, frame, t));
   const mid = build(shot.start, 0.5);
   const reach = new Map<string, Spot[]>();
-  for (const t of [0, 1]) {
+  for (const t of [0, 0.5, 1]) {
     for (const [who, spot] of build(shot.start, t)) reach.set(who, [...(reach.get(who) ?? []), spot]);
   }
   return { at: (frame) => build(frame), mid, reach };
