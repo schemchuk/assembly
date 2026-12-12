@@ -11,6 +11,7 @@ Matching rules:
   sound by it: lower case, every run of other characters a ``-`` ("plate scrape" ->
   ``plate-scrape``).
 - ``format.aspect`` needs a profile of that aspect in the assets.
+- ``place`` (shotplan/v1.3) is a scene id: the shot is drawn on that scene.
 - ``transition: end`` closes the reel, so only the last shot may carry it: a shot after it
   could only be shown by ignoring the plan.
 """
@@ -80,10 +81,13 @@ def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
     heroes = assets.by_id("heroes")
     lines = assets.by_id("voice")
     sounds = assets.by_id("sounds")
+    scenes = assets.by_id("scenes")
     last = len(plan.shots) - 1
     yield from _act_problems(plan, assets, caps)
     for number, shot in enumerate(plan.shots):
         where = f"shot {shot['id']!r}"
+        if "place" in shot and shot["place"] not in scenes:
+            yield f"{where}: place: no scene {shot['place']!r} in the assets"
         if shot.get("transition") == "end" and number != last:
             yield f"{where}: transition: 'end' only closes the last shot"
         for field in FIELDS:

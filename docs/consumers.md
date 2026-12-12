@@ -26,6 +26,11 @@ A scene is an image (`.svg` or `.png`) at the reel's size, with optional layers 
 parallax (far to near, each on the full canvas; profile `parallax` 0..1, default 0.5, 0 off). A
 project that draws its scenes in code exports each one once as a still.
 
+A plan that gives a shot a `place` (`shotplan/v1.3`, from the director's `--places`) has that
+shot drawn on the scene of the same id, so the place ids of the director's catalogue are scene
+ids in `assets.yaml`; `assembly check` names a place with no scene. A shot without a place is
+drawn on `--scene`, else the first scene.
+
 **Accept:** one image per scene id, under the project folder, with its rights.
 
 ## 3. Heroes as SVG with fixed part ids

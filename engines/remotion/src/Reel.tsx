@@ -29,7 +29,8 @@ export const reelMetadata: CalculateMetadataFunction<Timeline> = ({ props }) => 
 const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline }) => {
   const local = useCurrentFrame() - span(shot).lead; // negative while it comes in early
   const frame = shot.start + local; // absolute: blinks and sways run on across cuts
-  const { scene, heroes, width, height, parallax } = timeline;
+  const { heroes, width, height, parallax } = timeline;
+  const scene = shot.scene ?? timeline.scene; // a shot with a place has its own (T21)
   const rigs = Object.fromEntries(Object.entries(heroes).map(([id, h]) => [id, h.rig]));
   const stage = stageOf(shot, rigs, width, height);
   const placed = stage.at(frame); // where each hero stands now: a crossing hero is on its way

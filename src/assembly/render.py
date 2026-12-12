@@ -196,8 +196,8 @@ class Run:
 def pick_scene(found: assets_mod.Assets, name: str | None) -> dict[str, Any] | None:
     """The scene of the render: the named one, else the first of the assets.
 
-    A v1 plan names no scene (architecture part 5), so the render chooses; T06 draws one
-    scene under every shot."""
+    A shot without a ``place`` (shotplan/v1.3) is drawn on it; a shot with one is drawn on
+    the scene of that id (T21, ``dress``)."""
     scenes = found.items("scenes")
     if name is None:
         return scenes[0] if scenes else None
@@ -229,12 +229,15 @@ def dress(
     """The timeline plus what the engine draws it with: the scene and the heroes in frame
     (SVG path, rig, poses). Paths stay relative to the assets YAML."""
     heroes = found.by_id("heroes")
+    scenes = found.by_id("scenes")
     drawn = {
         m["who"] for shot in line["shots"] for m in shot["frame"] if m["where"] != "off_screen"
     }
     return {
         **line,
-        "shots": [with_acts(shot, found, line["fps"]) for shot in line["shots"]],
+        "shots": [
+            with_place(with_acts(shot, found, line["fps"]), scenes) for shot in line["shots"]
+        ],
         "scene": scene_of(scene),
         "heroes": {
             who: {
@@ -246,6 +249,15 @@ def dress(
             if who in heroes
         },
     }
+
+
+def with_place(shot: dict[str, Any], scenes: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The shot with the scene of its ``place`` (T21); the engine draws it in place of the
+    timeline's scene. A shot without a place is returned as it is. ``check`` names a place
+    with no scene before this runs."""
+    if "place" not in shot:
+        return shot
+    return {**shot, "scene": scene_of(scenes[shot["place"]])}
 
 
 def with_acts(shot: dict[str, Any], found: assets_mod.Assets, fps: int) -> dict[str, Any]:

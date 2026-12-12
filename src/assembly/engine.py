@@ -98,10 +98,11 @@ def engine_hash(engine_dir: Path = ENGINE_DIR) -> str:
 def timeline_files(timeline: dict[str, Any], assets: Assets) -> list[str]:
     """Every asset file the engine may read for this timeline, relative to the assets YAML."""
     files: list[str] = []
-    scene = timeline.get("scene")
-    if scene:
-        files.append(scene["image"])
-        files += [layer["image"] for layer in scene.get("layers", [])]
+    scenes = [timeline.get("scene")] + [shot.get("scene") for shot in timeline["shots"]]
+    for scene in scenes:
+        if scene:
+            files.append(scene["image"])
+            files += [layer["image"] for layer in scene.get("layers", [])]
     heroes = assets.by_id("heroes")
     for shot in timeline["shots"]:
         for m in shot["frame"]:

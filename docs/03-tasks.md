@@ -340,6 +340,12 @@ roadmap M7). Same rules as above. The consumer is the beekeeper factory
 (`~/VS_Code_projects/beekeeper-ai-integrator`, its T51-T54); samples stay generic CC0.
 
 ## T21 — A scene per shot
+- **Done** (2026-12-12, `feat/T21-scene-per-shot`). Timing keeps a shot's `place`; `dress` gives
+  that shot the scene of the same id (`render.with_place`, layers and depth as T15), the engine
+  draws `shot.scene` else the timeline's; `--scene` stays the default of shots without a place.
+  `assembly check` names `shot '<id>': place: no scene '<place>' in the assets`. The plan
+  schema is read from the director's clone as always (ADR 008), not copied. Sample
+  `samples/places.json` + `assets-places.yaml`; golden `places-p1|p2` (the other 102 unchanged).
 - Depends on: director T20 (`shotplan/v1.3`, a `place` per shot; copy of its schema pinned).
 - Today a render draws one scene under every shot (`render.pick_scene`: `--scene`, else the
   first). Change: a shot with a `place` is drawn on the scene of that id in `assets.yaml`
