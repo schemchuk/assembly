@@ -392,13 +392,15 @@ def _page_starts(texts: list[str], frames: int, words: list[dict[str, Any]] | No
     if len(texts) == 1:
         return [0]
     if words is not None and sum(len(t.split(" ")) for t in texts) == len(words):
-        starts, taken = [], 0
+        starts: list[int] = []
+        taken = 0
         for text in texts:
             starts.append(0 if not starts else min(frames - 1, words[taken]["start"]))
             taken += len(text.split(" "))
     else:
         total = sum(len(t) for t in texts)
-        starts, done = [], 0
+        starts = []
+        done = 0
         for text in texts:
             starts.append(round(frames * done / total))
             done += len(text)
