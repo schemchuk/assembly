@@ -96,11 +96,57 @@ def test_caption_modes(mode: str) -> None:
         assert out == []
         return
     voice = assets_doc().by_id("voice")
-    assert [c["text"] for c in out] == [voice[c["line_id"]]["text"] for c in out]
+    assert joined(out) == {i: voice[i]["text"] for i in joined(out)}
     with_words = [c for c in out if "words" in c]
     assert bool(with_words) == (mode == "words")
     for caption in with_words:
         assert " ".join(w["text"] for w in caption["words"]) == caption["text"]
+
+
+def joined(captions: list[dict[str, Any]]) -> dict[str, str]:
+    """Each line's pages, in order, joined by one space: the line's text."""
+    out: dict[str, list[str]] = {}
+    for c in captions:
+        out.setdefault(c["line_id"], []).append(c["text"])
+    return {k: " ".join(v) for k, v in out.items()}
+
+
+LONG_DE = (
+    "Die Buchhaltung ist empört: „Warum bellt uns Ihr Skript um sechs an?“ Hunde, die "
+    "bellen, beißen nicht. Gefährlich ist der Bericht, der still und falsch ist."
+)
+
+
+@pytest.mark.parametrize(
+    "text", [LONG_DE, "Kurz.", "Ну що, «бджілко», ґави ловиш?  Ага — ще й як!"]
+)
+def test_pages_give_the_text_back_and_fit_three_rows(text: str) -> None:
+    chars = timing.row_chars(1080, 1920)
+    got = timing.pages(text, chars)
+    assert " ".join(got) == text
+    for page in got:
+        assert timing._rows(page.split(), chars) <= timing.CAPTION_ROWS or " " not in page
+
+
+def test_a_long_line_comes_in_pages_over_its_frames() -> None:
+    shots = [{"lines": [{"id": "l1", "start": 10, "frames": 300, "text": LONG_DE}]}]
+    out = timing.captions(shots, "line", 30)
+    assert len(out) > 1
+    assert joined(out) == {"l1": LONG_DE}
+    assert out[0]["start"] == 10
+    for a, b in zip(out, out[1:], strict=False):
+        assert a["start"] + a["frames"] == b["start"]
+    assert out[-1]["start"] + out[-1]["frames"] == 310
+
+
+def test_word_pages_start_at_their_first_word() -> None:
+    words = [{"text": w, "start_s": i * 0.3} for i, w in enumerate(LONG_DE.split(" "))]
+    line = {"id": "l1", "start": 0, "frames": 900, "text": LONG_DE, "words": words}
+    out = timing.captions([{"lines": [line]}], "words", 30)
+    assert len(out) > 1
+    for c in out:
+        assert " ".join(w["text"] for w in c["words"]) == c["text"]
+        assert c["words"][0]["start"] == 0
 
 
 def test_audio_track_holds_every_line_and_sound() -> None:
@@ -140,6 +186,9 @@ def test_drawn_caption_text_equals_the_asset_text(mode: str, tmp_path: Path) -> 
     voice = assets_doc().by_id("voice")
     drawn = drawn_captions(line, tmp_path)
     assert len(drawn) == line["frames"]
+    texts = {
+        f: c["text"] for c in line["captions"] for f in range(c["start"], c["start"] + c["frames"])
+    }
     windows = {
         f: c["line_id"]
         for c in line["captions"]
@@ -151,7 +200,8 @@ def test_drawn_caption_text_equals_the_asset_text(mode: str, tmp_path: Path) -> 
             continue
         assert shown is not None
         assert shown["line_id"] == windows[frame]
-        assert shown["text"] == voice[windows[frame]]["text"], frame  # char for char
+        assert shown["text"] == texts[frame], frame  # char for char
+    assert joined(line["captions"]) == {i: voice[i]["text"] for i in joined(line["captions"])}
 
 
 @needs_node

@@ -46,7 +46,8 @@ angle and move of the plan, parallax, seeded handheld, whip blur (T08); every tr
 the plan, captions from the lines' own text (whole or word by word, profile `captions`,
 assets/v1.2), voice and sounds on an audio track as long as the video (T09); captions in
 the frame's safe area, top or bottom by profile `captions_at`, and no hero's head cut by
-the frame edge (assets/v1.3, issue #11). Next: the full record of every stage (T10).
+the frame edge (assets/v1.3, issue #11); a line over three rows comes in pages, one after
+another, so it never runs down over a face. Next: the full record of every stage (T10).
 
 ## Develop
 

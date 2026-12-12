@@ -57,6 +57,8 @@ MOUTH_WIDE = 0.85  # ... and that opens it wide
 TRANSITION_HALF_S = {"dissolve": 0.25, "whip": 0.15, "fade": 0.3}
 CAPTIONS = "line"  # the profile default
 CAPTIONS_AT = "top"  # the profile default: the upper safe band
+CAPTION_ROWS = 3  # at most this many rows on screen at once; a longer line comes in pages
+CAPTION_EM = 0.6  # Noto Sans Bold's mean glyph width in em, Latin and Cyrillic, a little wide
 PARALLAX = 0.5  # the profile default: the far layer moves half as far as the heroes
 
 
@@ -275,7 +277,9 @@ def build(
         "tolerance": tolerance,
         "retimed": retimed,
         "shots": shots,
-        "captions": captions(shots, prof.get("captions", CAPTIONS), fps),
+        "captions": captions(
+            shots, prof.get("captions", CAPTIONS), fps, prof["width"], prof["height"]
+        ),
         "captions_at": prof.get("captions_at", CAPTIONS_AT),
         "parallax": prof.get("parallax", PARALLAX),
         "audio": audio_track(shots),
@@ -299,26 +303,108 @@ def join(shots: list[dict[str, Any]], fps: int) -> None:
             after["in"] = {"kind": kind, "frames": half}
 
 
-def captions(shots: list[dict[str, Any]], mode: str, fps: int) -> list[dict[str, Any]]:
+def row_chars(width: int, height: int) -> int:
+    """About how many characters fit one caption row, as the engine draws it (Caption.tsx:
+    Noto Sans Bold at 0.065 of the short side, inside the safe sides)."""
+    side = 0.083 if height > width else 0.1
+    size = 0.065 * min(width, height)
+    return max(8, int(width * (1 - 2 * side) / (size * CAPTION_EM)))
+
+
+def _rows(words: list[str], chars: int) -> int:
+    """The rows these words take when wrapped at word gaps into rows of ``chars``."""
+    rows, used = 1, 0
+    for word in words:
+        need = len(word) if used == 0 else used + 1 + len(word)
+        if used and need > chars:
+            rows, used = rows + 1, len(word)
+        else:
+            used = need
+    return rows
+
+
+def pages(text: str, chars: int, rows: int = CAPTION_ROWS) -> list[str]:
+    """A line's text cut at single spaces into pages of at most ``rows`` rows each; the
+    pages joined by one space give the text back, character for character. A gap of more
+    than one space is never a cut, so nothing of the text is lost."""
+    gaps = [
+        i
+        for i, c in enumerate(text)
+        if c == " " and text[i - 1 : i] not in ("", " ") and text[i + 1 : i + 2] not in ("", " ")
+    ]
+    out, begin = [], 0
+    cut_at = None  # the last gap where the page still fit
+    for gap in [*gaps, len(text)]:
+        if _rows(text[begin:gap].split(), chars) <= rows or cut_at is None:
+            cut_at = gap
+            continue
+        out.append(text[begin:cut_at])
+        begin = cut_at + 1
+        cut_at = gap
+    out.append(text[begin:])
+    return [p for p in out if p] or [text]
+
+
+def captions(
+    shots: list[dict[str, Any]], mode: str, fps: int, width: int = 1080, height: int = 1920
+) -> list[dict[str, Any]]:
     """The captions the engine shows: each line's own text over the line's frames, with
-    its words (frames from the line's start) when shown word by word."""
+    its words (frames from the caption's start) when shown word by word. A line too long
+    for three rows is shown as pages one after another, same ``line_id``, each for its share
+    of the line's frames (by characters, or from its first word's timing word by word);
+    the pages joined by one space are the line's text."""
     if mode == "none":
         return []
+    chars = row_chars(width, height)
     out = []
     for shot in shots:
         for line in shot["lines"]:
-            item: dict[str, Any] = {
-                "line_id": line["id"],
-                "start": line["start"],
-                "frames": line["frames"],
-                "text": line["text"],
-            }
+            texts = pages(line["text"], chars)
+            words = None
             if mode == "words" and "words" in line:
-                item["words"] = [
+                words = [
                     {"text": w["text"], "start": round(w["start_s"] * fps)} for w in line["words"]
                 ]
-            out.append(item)
+            starts = _page_starts(texts, line["frames"], words)
+            ends = [*starts[1:], line["frames"]]
+            taken = 0
+            for text, start, end in zip(texts, starts, ends, strict=True):
+                item: dict[str, Any] = {
+                    "line_id": line["id"],
+                    "start": line["start"] + start,
+                    "frames": end - start,
+                    "text": text,
+                }
+                if words is not None:
+                    count = len(text.split(" "))
+                    item["words"] = [
+                        {"text": w["text"], "start": max(0, w["start"] - start)}
+                        for w in words[taken : taken + count]
+                    ]
+                    taken += count
+                out.append(item)
     return out
+
+
+def _page_starts(texts: list[str], frames: int, words: list[dict[str, Any]] | None) -> list[int]:
+    """The frame (from the line's start) where each page begins: by the page's first word
+    when there are word timings, else by each page's share of the characters."""
+    if len(texts) == 1:
+        return [0]
+    if words is not None and sum(len(t.split(" ")) for t in texts) == len(words):
+        starts, taken = [], 0
+        for text in texts:
+            starts.append(0 if not starts else min(frames - 1, words[taken]["start"]))
+            taken += len(text.split(" "))
+    else:
+        total = sum(len(t) for t in texts)
+        starts, done = [], 0
+        for text in texts:
+            starts.append(round(frames * done / total))
+            done += len(text)
+    for i in range(1, len(starts)):  # every page at least one frame
+        starts[i] = max(starts[i], starts[i - 1] + 1)
+    return starts
 
 
 def audio_track(shots: list[dict[str, Any]]) -> list[dict[str, Any]]:
