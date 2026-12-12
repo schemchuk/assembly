@@ -53,6 +53,11 @@ part all the time, standing or walking, e.g. a tail; the part needs a `pivot`). 
 `samples/assets-parts.yaml`. `assembly capabilities --json` lists them under `rig_features`.
 A four-legged hero is the same data: four `leg*` parts, a `walk` whose phases turn every leg
 (the check names a leg left still); sample `samples/assets-quadruped.yaml`.
+A flying hero (rig feature `flying`) has no `leg*` parts and lists a movement `fly`: wings as
+an `own` movement, `fly` usually a small `lift` bob of the whole hero. Standing it hovers (plays
+`fly` all the time, offset by its id so two flyers never bob together); an act with move `fly`
+and `from` / `to` flies across along a gentle arc, its ground shadow (a group `shadow`) staying on
+the ground. A `walk` on a hero without legs is refused by name. Sample `samples/assets-fly.yaml`.
 
 **Accept:** `assembly check` names no hero problem.
 

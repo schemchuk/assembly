@@ -1,0 +1,54 @@
+# Assets of fly.json (T22): a hero with no legs that flies. Its wings flap on their own loop
+# (`flap`, T17); `fly` is a small bob of the whole hero, played while it hovers and while it
+# flies across. Made for assembly's tests, CC0-1.0.
+contract: assets/v1.5
+project: rig-sample
+profiles:
+  golden:
+    aspect: "9:16"
+    width: 360
+    height: 640
+    fps: 30
+heroes:
+  - id: flyer
+    svg: heroes/rig-flyer.svg
+    rig:
+      viewbox: [300, 400]
+      neck: [150, 170]
+      front: [168, 196]
+      back: [132, 196]
+      blink: 40
+      head_width: 150
+      points:
+        wing-front: { pivot: [168, 196], own: flap }
+        wing-back: { pivot: [132, 196], own: flap }
+    parts: [wing-back, body, head, wing-front]
+    moves:
+      flap:
+        cycle: 6
+        phases:
+          - { wing-front: -28, wing-back: 28 }
+          - { wing-front: 22, wing-back: -22 }
+      fly:
+        cycle: 40
+        phases:
+          - { lift: 30 }
+          - { lift: 44 }
+    poses: [idle]
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false
+acts:
+  - { hero: flyer, move: fly, shot: f2, from: left, to: right }
+scenes:
+  - id: meadow
+    image: scenes/layers/ground.svg
+    layers:
+      - { image: scenes/layers/sky.svg, depth: 1 }
+      - { image: scenes/layers/hills.svg, depth: 0.6 }
+      - { image: scenes/layers/ground.svg, depth: 0 }
+    source: made for assembly's tests
+    licence: CC0-1.0
+    commercial: true
+    ai_generated: false

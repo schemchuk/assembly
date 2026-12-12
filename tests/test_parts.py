@@ -44,6 +44,7 @@ def test_capabilities_list_the_rig_features() -> None:
         "held_part",
         "own_animation",
         "quadruped",
+        "flying",
     ]
 
 

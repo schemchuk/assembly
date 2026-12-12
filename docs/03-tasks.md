@@ -356,6 +356,14 @@ roadmap M7). Same rules as above. The consumer is the beekeeper factory
   byte-identical to before (all earlier golden frames unchanged); a missing scene fails by name.
 
 ## T22 — A flying hero
+- **Done** (2026-12-12, `feat/T22-flying-hero`). A hero with no `leg*` parts that lists `fly` is a
+  flyer (`move.flies`): with no act it plays `fly` all the time (`hoverAt`, offset by a hash of its
+  id); an act with move `fly` and `from` / `to` rises 8 % of the frame height half way along a sine
+  arc (`stage.ts` `ARC`), its `shadow` group kept on the ground (`Spot.air`); the camera's
+  `reach` takes the top of the arc. The loader names `move 'walk' needs a leg part; a hero without
+  legs flies (move 'fly')`; `capabilities` lists `fly` and `flying`. No schema field is new
+  (`assets/v1.5`, text of `moves` only). Sample `samples/fly.json` + `assets-fly.yaml`; golden
+  `fly-hover-a|b`, `fly-cross-start|mid|end` (the other 104 unchanged). Hivewood's assets all load.
 - Depends on: T17 (own-animation part). The factory's bee flies: wings as an own animation,
   no legs to walk on.
 - Change: a hero may say `moves: fly` with no `leg*` parts: standing it hovers (a small,

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <!-- Generic sample flying rig, no legs (assets/v1.5, T22). Made for this repo, CC0-1.0.
+       Parts back to front: wing-back, body, head, wing-front; a ground shadow group.
+       Points (viewBox units): wing roots 132,196 (back) and 168,196 (front); the neck 150,170. -->
+  <g id="shadow"><ellipse cx="150" cy="392" rx="70" ry="6" fill="#000" opacity=".2"/></g>
+  <g id="wing-back">
+    <path d="M132 196 Q70 110 46 150 Q40 196 132 206Z" fill="#b9d7ee" stroke="#6f93b0" stroke-width="4" opacity=".9"/>
+  </g>
+  <g id="body">
+    <ellipse cx="150" cy="232" rx="70" ry="58" fill="#7a5cc2"/>
+    <path d="M94 248 Q150 272 206 248" fill="none" stroke="#5a3f9a" stroke-width="10" stroke-linecap="round"/>
+    <path d="M86 236 L54 226 L84 248Z" fill="#5a3f9a"/>
+  </g>
+  <g id="head">
+    <circle cx="150" cy="140" r="52" fill="#a58ae0"/>
+    <path d="M124 92 Q112 58 96 54" fill="none" stroke="#5a3f9a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M176 92 Q188 58 204 54" fill="none" stroke="#5a3f9a" stroke-width="6" stroke-linecap="round"/>
+    <g id="eyes-open" fill="#222"><circle cx="132" cy="134" r="8"/><circle cx="168" cy="134" r="8"/></g>
+    <g id="eyes-closed" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round" style="display:none">
+      <path d="M124 134 h16"/><path d="M160 134 h16"/>
+    </g>
+    <path id="mouth-closed" d="M136 162 Q150 170 164 162" fill="none" stroke="#3b2266" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="wing-front">
+    <path d="M168 196 Q230 110 254 150 Q260 196 168 206Z" fill="#d6e9f7" stroke="#6f93b0" stroke-width="4" opacity=".9"/>
+  </g>
+</svg>

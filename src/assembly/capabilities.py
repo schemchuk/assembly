@@ -66,9 +66,18 @@ REMOTION_2D = Capabilities(
     ),
     transitions=("cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"),
     poses=("idle", "talking", "point", "shrug", "laugh"),
-    movements=("walk", "wave", "sit", "carry", "look_around", "hands_on_hips", "head_shake"),
+    movements=(
+        "walk",
+        "wave",
+        "sit",
+        "carry",
+        "look_around",
+        "hands_on_hips",
+        "head_shake",
+        "fly",
+    ),
     views=("side", "back"),
-    rig_features=("held_part", "own_animation", "quadruped"),
+    rig_features=("held_part", "own_animation", "quadruped", "flying"),
 )
 
 # What a movement needs of a hero's parts to be drawn at all: some part of the hero whose id

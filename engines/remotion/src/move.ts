@@ -60,3 +60,21 @@ export const withOwn = (
   }
   return out;
 };
+
+// A flying hero (T22): it lists the movement `fly` and has no `leg*` parts. Standing it hovers:
+// it plays `fly` all the time (a bob of the whole hero as `lift` phases, the consumer's
+// numbers), from a frame offset seeded by its id, so two flyers never bob together.
+export const FLY = "fly";
+
+export const flies = (hero: { parts?: string[]; moves?: Record<string, Movement> }): boolean =>
+  Boolean(hero.moves?.[FLY]) && !(hero.parts ?? []).some((p) => p.startsWith("leg"));
+
+// A small, stable hash of the hero id: the same id gives the same offset on every render.
+export const seedOf = (id: string): number => {
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+};
+
+export const hoverAt = (move: Movement, who: string, frame: number): Turns =>
+  turnsAt(move, frame + (seedOf(who) % move.cycle));
