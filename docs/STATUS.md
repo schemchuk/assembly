@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
+Handoff for the next session (updated 2026-12-12, cycle 4: T21 done, T22 next).
 
 - **Cycle 3 (2026-12-10):** drawn-art rigs, movements, layered scenes (issue #16). Gates 1-4
   closed by his "так"; tasks `T12`-`T18` in `docs/03-tasks.md`. **T12 done** (`assets/v1.5`: hero
@@ -67,8 +67,10 @@ Handoff for the next session (updated 2026-12-10, cycle 2 gates 1-4 closed).
   G06 (`assembly.mix`: the bed with ducking from the timeline, fallbacks of missing generated
   files, `generated` / `fallbacks` / `cost_credits` in the record, now `render/v1.1`;
   `assembly check` warns about missing generated files) PR #30.
-- **Next step (2026-12-12, cycle 4):** T21 (a scene per shot, after director T20), then T22
-  (a flying hero), for the beekeeper factory (its M7, ADR 013). One task per window.
+- **Cycle 4 (2026-12-12, the beekeeper factory, its M7, ADR 013):** **T21 done** (a shot's
+  `place`, `shotplan/v1.3`, draws the scene of that id; check names a place with no scene;
+  golden `places-p1|p2`; PR #41). The factory's place ids must be scene ids in its `assets.yaml`.
+- **Next step:** T22 (a flying hero), one task per window.
 - **Older next step (cycle 2):** G07 (needs Hivewood's own tasks in its window first), one task
   per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is
