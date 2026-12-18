@@ -5,6 +5,10 @@ loops or cuts it. It lives at ``<assets folder>/generated/music/<id>.wav`` with 
 ``.gen.json`` sidecar (ADR 012). An id whose files exist and match the request is reused with
 no call and no key read; a changed request needs ``force``. The consumer's ``assets.yaml`` is
 never edited: the entry to add is printed.
+
+A call is made only within the folder's quota (``assembly.quota``, T23). No quota, a length
+the API cannot make or any refusal of the API is never a failure: nothing is made, the
+outcome says why, and the entry carries the bed's ``fallback`` (a sound, or no music).
 """
 
 from __future__ import annotations
@@ -17,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from assembly import assets as assets_mod
-from assembly import generate, sidecar, timing
+from assembly import generate, quota, sidecar, timing
 from assembly import plan as plan_mod
 from assembly.generate import GenerationError, Generator
 
@@ -37,6 +41,7 @@ class Request:
     brief: str
     length_ms: int
     instrumental: bool = True
+    fallback: str | None = None  # a sound played in its place; not asked of the API
 
     @property
     def parameters(self) -> dict[str, Any]:
@@ -48,6 +53,7 @@ class Outcome:
     request: Request
     reused: bool
     entry: dict[str, Any]
+    no_call: str | None = None  # why nothing was made: the fallback plays in its place
 
 
 def timeline_length_ms(plan_path: Path, assets_path: Path, director: Path | None = None) -> int:
@@ -66,21 +72,27 @@ def timeline_length_ms(plan_path: Path, assets_path: Path, director: Path | None
 
 
 def validate(request: Request) -> None:
+    """A wrong command line: the only refusal that is an error."""
     if not ID.match(request.id):
         raise MusicError(f"{request.id!r}: an id is lower case words joined by '-' (a-z, 0-9)")
     if not request.brief.strip():
         raise MusicError("the brief is empty")
+
+
+def length_problem(request: Request) -> str | None:
+    """Why the API cannot make a bed this long, or None."""
     n = request.length_ms
     if n > MAX_LENGTH_MS:
-        raise MusicError(
+        return (
             f"the video is {n / 1000:g} s; the longest bed the API makes is "
             f"{MAX_LENGTH_MS // 1000} s (looping a bed comes later)"
         )
     if n < MIN_LENGTH_MS:
-        raise MusicError(
+        return (
             f"the video is {n / 1000:g} s; the shortest bed the API makes is "
             f"{MIN_LENGTH_MS // 1000} s"
         )
+    return None
 
 
 def wav_path(assets_dir: Path, music_id: str) -> Path:
@@ -89,7 +101,7 @@ def wav_path(assets_dir: Path, music_id: str) -> Path:
 
 def entry_for(request: Request, licence: str) -> dict[str, Any]:
     """The ``music:`` entry to add, path relative to the assets folder."""
-    return {
+    entry: dict[str, Any] = {
         "id": request.id,
         "audio": (FOLDER / f"{request.id}.wav").as_posix(),
         "source": "ElevenLabs music (generated)",
@@ -97,6 +109,9 @@ def entry_for(request: Request, licence: str) -> dict[str, Any]:
         "commercial": True,
         "ai_generated": True,
     }
+    if request.fallback:
+        entry["fallback"] = request.fallback
+    return entry
 
 
 def existing(assets_dir: Path, request: Request) -> dict[str, Any] | None:
@@ -119,8 +134,10 @@ def make(
     *,
     force: bool = False,
     generator: Callable[[], Generator] | None = None,
+    quota_file: Path | None = None,
 ) -> Outcome:
-    """Make the bed, or reuse it. ``generator`` is built only when a call is needed."""
+    """Make the bed, or reuse it. ``generator`` is built only when a call is needed and the
+    quota allows it. Raises ``MusicError`` only for a wrong request."""
     validate(request)
     assets_dir = Path(assets_dir)
     found = None if force else existing(assets_dir, request)
@@ -131,6 +148,16 @@ def make(
                 f"(brief {found['prompt']!r}, {found['parameters']}); use --force to replace it"
             )
         return Outcome(request, True, entry_for(request, found["licence"]))
+    pending = entry_for(request, generate.PENDING_LICENCE)
+    problem = length_problem(request)
+    if problem:
+        return Outcome(request, False, pending, problem)
+    try:
+        allowance = quota.check(
+            assets_dir, "music", request.length_ms / 1000, quota_file=quota_file
+        )
+    except quota.NoCall as err:
+        return Outcome(request, False, pending, str(err))
     try:
         make_generator = generator or (lambda: generate.default_generator(assets_dir))
         made = make_generator().music(
@@ -143,7 +170,8 @@ def make(
             prompt=request.brief,
             wav_path=wav_path(assets_dir, request.id),
             fit_s=request.length_ms / 1000,
+            rate=quota.rate(allowance.root, "music"),
         )
     except GenerationError as err:
-        raise MusicError(f"{request.id!r}: {err}") from None
+        return Outcome(request, False, pending, str(err))
     return Outcome(request, False, entry_for(request, made.licence))

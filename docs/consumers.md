@@ -90,8 +90,7 @@ The key `ELEVENLABS_API_KEY` is read from `<project folder>/.env`, only when a c
 The WAV and its `.gen.json` land in `generated/sfx/`; the command prints the `sounds:` entry
 to paste into `assets.yaml` (it never edits your file). A made sound is reused by its id with
 no call; a changed prompt, duration or loop refuses until `--force`. `--list` takes a YAML
-`sounds:` of `{id, prompt, duration?, loop?}`, makes each missing one and goes on after a
-failure (exit 1 at the end).
+`sounds:` of `{id, prompt, duration?, loop?, fallback?}` and makes each missing one.
 
 ### Music bed (`assembly music`)
 
@@ -105,6 +104,27 @@ by itself: `gain_db` -18, a further `duck_db` -10 while a line plays, `fade_s` 0
 `end_s`, all optional. The render never calls the network and never needs the key. A sound or
 bed whose file is missing does not stop it: it plays the `fallback` sound you named (else
 nothing) and the record's `fallbacks` says so; `assembly check` warns about it beforehand.
+
+### By quota, never a failure (T23)
+
+Before every call `assembly sfx` and `assembly music` read the producer's quota file
+(`~/.local/share/producer/elevenlabs-quota.json`, `eleven-quota/v1`, written by `producer
+eleven` every 6 hours; `ASSEMBLY_ELEVEN_QUOTA` names another). Your folder is matched to a
+project by its `root`; it may spend its `left` minus the credits of its sidecars dated after
+the file's `updated`. No call is made when that is less than the call needs (an estimate: the
+rate measured on earlier calls of the kind, times the length), when the file is missing, older
+than 24 h or has no `account_left`, or when no project has your folder.
+
+No call, and every refusal of the API (401, 402, 429, `quota_exceeded`, the network), ends
+the same way: nothing is written, one line on stderr says why, the printed entry carries the
+asset's `fallback`, and the command exits 0. The fallback is `--fallback ID`, a list item's
+`fallback`, or the entry's own `fallback` in your `assets.yaml` (for `sfx`: the one in the
+`--assets` folder). Paste the entry as always: the render plays the fallback (or, without
+one, leaves the sound out / plays no music) until a later run makes the file. Only a wrong
+command line exits non-zero.
+
+Every sidecar is `gen/v1.1`: `credits` is the rise of the account's counter, read for up to
+120 s after the call; if it never moves, the estimate, with `credits_measured: false`.
 
 ## 5. Render through assembly, own renderer as fallback
 

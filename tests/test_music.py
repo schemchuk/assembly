@@ -111,20 +111,21 @@ def test_changed_brief_or_length_refuses_without_force(tmp_path: Path) -> None:
     assert gen.calls == 2 and not again.reused
 
 
-def test_a_length_over_the_api_limit_is_refused_clearly(tmp_path: Path) -> None:
-    with pytest.raises(music.MusicError, match="longest bed"):
-        music.make(tmp_path, music.Request("bed", BRIEF, 601_000), generator=lambda: Counting())
-    assert files(tmp_path) == []
+def test_a_length_over_the_api_limit_makes_no_call_and_says_why(tmp_path: Path) -> None:
+    gen = Counting()
+    out = music.make(tmp_path, music.Request("bed", BRIEF, 601_000), generator=lambda: gen)
+    assert out.no_call is not None and "longest bed" in out.no_call
+    assert gen.calls == 0 and files(tmp_path) == []
 
 
-def test_a_length_under_the_api_minimum_is_refused(tmp_path: Path) -> None:
-    with pytest.raises(music.MusicError, match="shortest bed"):
-        music.make(tmp_path, music.Request("bed", BRIEF, 2_000), generator=lambda: Counting())
+def test_a_length_under_the_api_minimum_makes_no_call(tmp_path: Path) -> None:
+    out = music.make(tmp_path, music.Request("bed", BRIEF, 2_000), generator=lambda: Counting())
+    assert out.no_call is not None and "shortest bed" in out.no_call
 
 
-def test_generation_error_writes_nothing(tmp_path: Path) -> None:
-    with pytest.raises(music.MusicError, match="boom"):
-        music.make(tmp_path, REQUEST, generator=lambda: Failing())
+def test_generation_error_writes_nothing_and_falls_back(tmp_path: Path) -> None:
+    out = music.make(tmp_path, REQUEST, generator=lambda: Failing())
+    assert out.no_call is not None and "boom" in out.no_call
     assert files(tmp_path) == []
 
 
@@ -178,9 +179,18 @@ def test_cli_prints_the_entry_and_reuses(
     assert gen.calls == 1 and "reused" in capsys.readouterr().err
 
 
-def test_cli_failure_exits_non_zero(
+def test_cli_api_failure_exits_zero_with_no_music(
     monkeypatch: pytest.MonkeyPatch, project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_cli(monkeypatch, project, Failing(), "--brief", BRIEF) == 1
-    assert "boom" in capsys.readouterr().err
+    assert run_cli(monkeypatch, project, Failing(), "--brief", BRIEF) == 0
+    captured = capsys.readouterr()
+    assert "boom" in captured.err and "no music" in captured.err
+    assert yaml.safe_load(captured.out)["music"][0]["id"] == "bed"
     assert not (project / "generated").exists()
+
+
+def test_cli_a_wrong_command_line_still_exits_non_zero(
+    monkeypatch: pytest.MonkeyPatch, project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_cli(monkeypatch, project, Failing(), "--brief", BRIEF, "--id", "Bad Id") == 1
+    assert "lower case" in capsys.readouterr().err

@@ -88,17 +88,16 @@ def test_wav_is_16_bit_pcm_the_timing_stage_reads(tmp_path: Path) -> None:
     assert list(sidecar.problems("sound", wav)) == []
 
 
-def test_generation_error_writes_nothing(tmp_path: Path) -> None:
-    with pytest.raises(sfx.SfxError, match="boom"):
-        sfx.make(tmp_path, KNOCK, generator=lambda: Failing())
+def test_generation_error_writes_nothing_and_falls_back(tmp_path: Path) -> None:
+    out = sfx.make(tmp_path, KNOCK, generator=lambda: Failing())
+    assert out.no_call is not None and "boom" in out.no_call and not out.reused
     assert files(tmp_path) == []
 
 
 def test_failed_force_keeps_the_old_sound(tmp_path: Path) -> None:
     sfx.make(tmp_path, KNOCK, generator=lambda: Counting())
     before = files(tmp_path)
-    with pytest.raises(sfx.SfxError):
-        sfx.make(tmp_path, KNOCK, force=True, generator=lambda: Failing())
+    assert sfx.make(tmp_path, KNOCK, force=True, generator=lambda: Failing()).no_call
     assert files(tmp_path) == before
     assert sfx.make(tmp_path, KNOCK, generator=lambda: Failing()).reused
 
@@ -191,18 +190,24 @@ def test_cli_prints_the_entry_and_reuses(
     assert "reused" in capsys.readouterr().err
 
 
-def test_cli_failure_exits_non_zero_and_writes_nothing(
+def test_cli_api_failure_exits_zero_with_the_fallback_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = run_cli(monkeypatch, tmp_path, Failing(), "x", "--prompt", "p")
-    assert code == 1
-    assert "boom" in capsys.readouterr().err
+    code = run_cli(monkeypatch, tmp_path, Failing(), "x", "--prompt", "p", "--fallback", "knock")
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "boom" in captured.err and "'knock'" in captured.err
+    assert yaml.safe_load(captured.out)["sounds"][0]["fallback"] == "knock"
     assert files(tmp_path) == []
 
 
-def test_cli_without_a_key_does_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(["sfx", "x", "--prompt", "p", "--assets", str(tmp_path)]) == 1
-    assert "no" in capsys.readouterr().err
+def test_cli_without_a_key_does_nothing_and_falls_back(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["sfx", "x", "--prompt", "p", "--assets", str(tmp_path)]) == 0
+    captured = capsys.readouterr()
+    assert "no " in captured.err and "leaves the sound out" in captured.err
+    assert "fallback" not in yaml.safe_load(captured.out)["sounds"][0]
     assert files(tmp_path) == []
 
 
@@ -217,9 +222,12 @@ def test_cli_list_goes_on_after_a_failure(
     )
     code = run_cli(monkeypatch, tmp_path, Counting(), "--list", str(listing))
     captured = capsys.readouterr()
-    assert code == 1
-    assert [e["id"] for e in yaml.safe_load(captured.out)["sounds"]] == ["wooden-knock"]
-    assert "unknown" in captured.err
+    assert code == 0
+    found = yaml.safe_load(captured.out)["sounds"]
+    assert [e["id"] for e in found] == ["wooden-knock", "unknown"]
+    assert "unknown: not made" in captured.err
+    assert sfx.wav_path(tmp_path, "wooden-knock").is_file()
+    assert not sfx.wav_path(tmp_path, "unknown").exists()
 
 
 def test_cli_asks_for_an_id_and_prompt(capsys: pytest.CaptureFixture[str]) -> None:
