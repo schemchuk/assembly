@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-12, cycle 4: T21 and T22 done).
+Handoff for the next session (updated 2026-12-18, cycle 5: T23 done).
 
 - **Cycle 3 (2026-12-10):** drawn-art rigs, movements, layered scenes (issue #16). Gates 1-4
   closed by his "так"; tasks `T12`-`T18` in `docs/03-tasks.md`. **T12 done** (`assets/v1.5`: hero
@@ -73,8 +73,14 @@ Handoff for the next session (updated 2026-12-12, cycle 4: T21 and T22 done).
   **T22 done** (a flying hero: no `leg*` parts + movement `fly`; hovers standing, flies across on
   an arc, shadow on the ground; `walk` on a legless hero refused; golden `fly-*`; PR #42).
   The factory's bee: wings as an `own` movement, `fly` a small `lift` bob (guide part 3).
-- **Next step:** cycle 4 has no task left in `docs/03-tasks.md`; next work from the producer
-  (`../producer`) or the factory's reports (its T51-T54).
+- **Cycle 5 (2026-12-18, producer T49):** **T23 done** (`assembly.quota`: before every
+  `assembly sfx` / `assembly music` call the folder's `left` in the producer's
+  `eleven-quota/v1` file, minus its sidecars since `updated`; no call, and every API refusal,
+  ends in the asset's `fallback` with exit 0; sidecar `gen/v1.1` with `credits_measured`, the
+  counter read for up to 120 s; guide `docs/consumers.md` part 4). Hivewood T73 and
+  history-en can now generate by quota.
+- **Next step:** cycle 5 has no task left in `docs/03-tasks.md`; next work from the producer
+  (`../producer`) or the consumers' reports.
 - **Older next step (cycle 2):** G07 (needs Hivewood's own tasks in its window first), one task
   per window. Older next step, still open: see the day's release (18:00 Berlin, reel 006, rendered by assembly, no
   fallback) run on time; then tick T11's last clause and close issue #13. After that v1 is

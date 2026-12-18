@@ -1,15 +1,17 @@
 """The `assembly` command line. Subcommands arrive with their tasks: `record` (T03), `check`
-and `capabilities` (T04), `render` and `setup` (T06), `sfx` (G04), `music` (G05)."""
+and `capabilities` (T04), `render` and `setup` (T06), `sfx` (G04), `music` (G05); the last two
+fall back instead of failing (T23)."""
 
 import argparse
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
 
-from assembly import __version__, assets, engine, music, plan, sfx
+from assembly import __version__, assets, engine, generate, music, plan, sfx
 from assembly import record as render_record
 from assembly import render as render_mod
 from assembly.capabilities import ADAPTERS, DEFAULT
@@ -82,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sfx_cmd.add_argument("--force", action="store_true", help="make it again, replacing the files")
     sfx_cmd.add_argument(
+        "--fallback",
+        metavar="ID",
+        help="the sound played in its place when it cannot be made "
+        "(default: its `fallback` in the folder's assets.yaml)",
+    )
+    sfx_cmd.add_argument(
         "--list",
         type=Path,
         metavar="FILE",
@@ -103,6 +111,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--vocals", action="store_true", help="allow vocals (the bed is instrumental by default)"
     )
     mus.add_argument("--force", action="store_true", help="make it again, replacing the files")
+    mus.add_argument(
+        "--fallback",
+        metavar="ID",
+        help="the sound played in its place when it cannot be made "
+        "(default: the bed's `fallback` in the assets YAML; none: no music)",
+    )
     mus.add_argument(
         "--director",
         type=Path,
@@ -183,6 +197,17 @@ def print_entries(entries: list[dict[str, object]]) -> None:
     print(yaml.safe_dump({"sounds": entries}, sort_keys=False, allow_unicode=True), end="")
 
 
+def fallback_line(fallback: str | None, kind: str) -> str:
+    """What the render plays instead of a file that was not made."""
+    if fallback:
+        return f"the render plays the fallback {fallback!r} in its place"
+    return (
+        "no fallback, so the render plays no music"
+        if kind == "music"
+        else ("no fallback, so the render leaves the sound out")
+    )
+
+
 def cmd_sfx(args: argparse.Namespace) -> int:
     def fail(message: str) -> int:
         print(f"assembly sfx: {message}", file=sys.stderr)
@@ -190,15 +215,24 @@ def cmd_sfx(args: argparse.Namespace) -> int:
 
     try:
         if args.list:
-            if args.id or args.prompt or args.duration is not None or args.loop:
-                return fail("--list takes the sounds from the file, not an id or --prompt")
+            if args.id or args.prompt or args.duration is not None or args.loop or args.fallback:
+                return fail(
+                    "--list takes the sounds from the file, not an id, --prompt or --fallback"
+                )
             requests = sfx.read_list(args.list)
         else:
             if not args.id or not args.prompt:
                 return fail("give an id and --prompt, or --list FILE")
-            requests = [sfx.Request(args.id, args.prompt, args.duration, args.loop)]
+            requests = [sfx.Request(args.id, args.prompt, args.duration, args.loop, args.fallback)]
     except sfx.SfxError as err:
         return fail(str(err))
+    declared = args.assets / "assets.yaml"
+    requests = [
+        r
+        if r.fallback
+        else replace(r, fallback=generate.declared_fallback(declared, "sounds", r.id))
+        for r in requests
+    ]
     entries: list[dict[str, object]] = []
     failed = 0
     for request in requests:
@@ -209,9 +243,10 @@ def cmd_sfx(args: argparse.Namespace) -> int:
             print(f"assembly sfx: {err}", file=sys.stderr)
             continue
         entries.append(outcome.entry)
-        print(
-            f"assembly sfx: {request.id}: {'reused' if outcome.reused else 'made'}", file=sys.stderr
-        )
+        done = "reused" if outcome.reused else "made"
+        if outcome.no_call:
+            done = f"not made: {outcome.no_call}; {fallback_line(request.fallback, 'sound')}"
+        print(f"assembly sfx: {request.id}: {done}", file=sys.stderr)
     if entries:
         print_entries(entries)
     return 1 if failed else 0
@@ -220,16 +255,16 @@ def cmd_sfx(args: argparse.Namespace) -> int:
 def cmd_music(args: argparse.Namespace) -> int:
     try:
         length_ms = music.timeline_length_ms(args.plan, args.assets, args.director)
-        request = music.Request(args.id, args.brief, length_ms, not args.vocals)
+        fallback = args.fallback or generate.declared_fallback(args.assets, "music", args.id)
+        request = music.Request(args.id, args.brief, length_ms, not args.vocals, fallback)
         outcome = music.make(args.assets.parent, request, force=args.force)
     except music.MusicError as err:
         print(f"assembly music: {err}", file=sys.stderr)
         return 1
-    print(
-        f"assembly music: {request.id}: {'reused' if outcome.reused else 'made'} "
-        f"({length_ms / 1000:g} s)",
-        file=sys.stderr,
-    )
+    done = f"{'reused' if outcome.reused else 'made'} ({length_ms / 1000:g} s)"
+    if outcome.no_call:
+        done = f"not made: {outcome.no_call}; {fallback_line(fallback, 'music')}"
+    print(f"assembly music: {request.id}: {done}", file=sys.stderr)
     print(yaml.safe_dump({"music": [outcome.entry]}, sort_keys=False, allow_unicode=True), end="")
     return 0
 

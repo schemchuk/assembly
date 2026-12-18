@@ -16,11 +16,15 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import wave
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
+
+import yaml
 
 from assembly import engine, sidecar
 
@@ -30,6 +34,12 @@ MUSIC_MODEL = "music_v2_5"
 # mp3 works on every paid plan; raw PCM is a higher plan's format. Either becomes 16-bit WAV.
 FORMAT = "mp3_44100_128"
 FFMPEG_TIMEOUT_S = 120
+# The subscription counter lags behind a call: read it again until it moves, this long.
+COUNTER_WAIT_S = 120.0
+COUNTER_POLL_S = 5.0
+CONTRACT = "gen/v1.1"
+# The licence of an entry printed for a file not made (the fallback plays in its place).
+PENDING_LICENCE = "ElevenLabs paid plan terms (commercial use)"
 
 
 class GenerationError(Exception):
@@ -47,6 +57,7 @@ class Made:
     plan: str  # the account's plan when it was made
     licence: str
     parameters: dict[str, Any] = field(default_factory=dict)
+    credits_measured: bool = False  # read from the account's counter, not estimated
 
 
 class Generator(Protocol):
@@ -80,10 +91,19 @@ def licence_for(tier: str) -> str:
 
 
 class ElevenLabsGenerator:
-    """The ElevenLabs API through the ``elevenlabs`` SDK. ``client`` is for tests."""
+    """The ElevenLabs API through the ``elevenlabs`` SDK. ``client``, ``sleep`` and ``clock``
+    are for tests."""
 
-    def __init__(self, key: str, client: Any = None) -> None:
+    def __init__(
+        self,
+        key: str,
+        client: Any = None,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._key = key
+        self._sleep, self._clock = sleep, clock
         if client is None:
             from elevenlabs import ElevenLabs
 
@@ -93,13 +113,14 @@ class ElevenLabsGenerator:
     def _scrub(self, text: str) -> str:
         return text.replace(self._key, "***")
 
-    def _run(self, call: Any) -> tuple[bytes, float, str]:
-        """Run ``call``; return its bytes, the credits it used and the account's plan.
-        Credits are the rise of the subscription's counter around the call."""
+    def _run(self, call: Any) -> tuple[bytes, float, bool, str]:
+        """Run ``call``; return its bytes, the credits it used, whether they were measured
+        and the account's plan. Credits are the rise of the subscription's counter; it lags,
+        so it is read again for up to ``COUNTER_WAIT_S``. A counter that never moves gives
+        0.0, unmeasured: the caller writes an estimate."""
         try:
             before = self._client.user.subscription.get()
             data = b"".join(call())
-            after = self._client.user.subscription.get()
         except GenerationError:
             raise
         except Exception as err:
@@ -108,12 +129,24 @@ class ElevenLabsGenerator:
             ) from None
         if not data:
             raise GenerationError("ElevenLabs returned no audio")
-        credits = max(0.0, float(after.character_count) - float(before.character_count))
-        return data, credits, str(after.tier)
+        start, tier = self._clock(), str(before.tier)
+        while True:
+            try:
+                after = self._client.user.subscription.get()
+            except Exception:  # the audio is here: a lost reading only loses the measure
+                break
+            tier = str(after.tier)
+            rise = float(after.character_count) - float(before.character_count)
+            if rise > 0:
+                return data, rise, True, tier
+            if self._clock() - start >= COUNTER_WAIT_S:
+                break
+            self._sleep(COUNTER_POLL_S)
+        return data, 0.0, False, tier
 
     def sound(self, prompt: str, *, duration_s: float | None, loop: bool) -> Made:
         extra: dict[str, Any] = {} if duration_s is None else {"duration_seconds": duration_s}
-        data, credits, tier = self._run(
+        data, credits, measured, tier = self._run(
             lambda: self._client.text_to_sound_effects.convert(
                 text=prompt, model_id=SOUND_MODEL, output_format=FORMAT, loop=loop, **extra
             )
@@ -126,10 +159,11 @@ class ElevenLabsGenerator:
             tier,
             licence_for(tier),
             {"duration_s": duration_s, "loop": loop},
+            measured,
         )
 
     def music(self, prompt: str, *, length_ms: int, instrumental: bool) -> Made:
-        data, credits, tier = self._run(
+        data, credits, measured, tier = self._run(
             lambda: self._client.music.compose(
                 prompt=prompt,
                 music_length_ms=length_ms,
@@ -146,6 +180,7 @@ class ElevenLabsGenerator:
             tier,
             licence_for(tier),
             {"length_ms": length_ms, "instrumental": instrumental},
+            measured,
         )
 
 
@@ -177,6 +212,7 @@ class FixtureGenerator:
             meta["plan"],
             meta["licence"],
             parameters,
+            bool(meta.get("credits_measured", False)),
         )
 
     def sound(self, prompt: str, *, duration_s: float | None, loop: bool) -> Made:
@@ -206,6 +242,7 @@ class RecordingGenerator:
             "fmt": made.fmt,
             "model": made.model,
             "credits": made.credits,
+            "credits_measured": made.credits_measured,
             "plan": made.plan,
             "licence": made.licence,
             "parameters": made.parameters,
@@ -302,10 +339,12 @@ def save(
     wav_path: Path,
     now: datetime | None = None,
     fit_s: float | None = None,
+    rate: float | None = None,
 ) -> Path:
     """Write the WAV and its sidecar at ``wav_path``; on any failure neither is left behind.
-    ``kind`` is ``sound`` or ``music``; ``fit_s`` cuts a longer file to that length.
-    Returns the sidecar's path."""
+    ``kind`` is ``sound`` or ``music``; ``fit_s`` cuts a longer file to that length. Credits
+    the counter did not measure are estimated as ``rate`` (credits per second) times the
+    WAV's length and marked ``credits_measured: false``. Returns the sidecar's path."""
     wav_path = Path(wav_path)
     wav_path.parent.mkdir(parents=True, exist_ok=True)
     data = to_wav(made)
@@ -314,12 +353,16 @@ def save(
     with wave.open(io.BytesIO(data)) as check:  # also proves it is readable PCM
         if check.getsampwidth() != 2:
             raise GenerationError("the WAV is not 16-bit PCM")
+        seconds = check.getnframes() / check.getframerate()
+    credits = made.credits
+    if not made.credits_measured and rate is not None:
+        credits = round(rate * seconds, 1)
     temp = wav_path.with_name(f".{wav_path.name}.{os.getpid()}.tmp")
     try:
         temp.write_bytes(data)
         os.replace(temp, wav_path)
         doc = {
-            "contract": "gen/v1",
+            "contract": CONTRACT,
             "id": asset_id,
             "kind": kind,
             "source": "elevenlabs",
@@ -328,7 +371,8 @@ def save(
             "parameters": made.parameters,
             "plan": made.plan,
             "date": (now or datetime.now(UTC)).isoformat(timespec="seconds"),
-            "credits": made.credits,
+            "credits": credits,
+            "credits_measured": made.credits_measured,
             "sha256": sidecar.sha256_file(wav_path),
             "licence": made.licence,
             "commercial": True,
@@ -345,3 +389,18 @@ def default_generator(folder: Path) -> Generator:
     """The real ElevenLabs generator, its key from ``<folder>/.env`` (read only now, when a
     call is about to be made)."""
     return ElevenLabsGenerator(read_key(folder))
+
+
+def declared_fallback(assets_yaml: Path, kind: str, asset_id: str) -> str | None:
+    """The ``fallback`` the consumer's assets YAML gives the ``kind`` (``sounds`` or
+    ``music``) entry ``asset_id``; None when the file, the entry or the field is not there."""
+    try:
+        doc = yaml.safe_load(Path(assets_yaml).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    items = doc.get(kind) if isinstance(doc, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict) and item.get("id") == asset_id:
+            found = item.get("fallback")
+            return found if isinstance(found, str) else None
+    return None

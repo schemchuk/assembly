@@ -386,6 +386,10 @@ may spend; `left` already holds it).
 
 ## T23 — Honest credits, a quota check before a call, a fallback instead of a failure
 
+**Done** (2026-12-18): `assembly.quota`, `gen/v1.1`, `--fallback`; tests `tests/test_quota.py`.
+The rate before any measured call is ElevenLabs' 40 credits a second for sound and a guess of
+20 a second for music (`quota.DEFAULT_RATE`); the first measured call of a kind replaces it.
+
 - **Honest credits:** the subscription counter lags, so sidecar `credits` is 0.0 today and
   the producer cannot count a project's spend. After a call, poll `/v1/user/subscription`
   up to 120 s until it moves; if it never does, write the estimate from the rate measured on
