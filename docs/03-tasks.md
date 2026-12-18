@@ -374,3 +374,31 @@ roadmap M7). Same rules as above. The consumer is the beekeeper factory
 - **Accept:** golden frames of a generic flyer hovering and flying across, wings moving in
   both; earlier golden frames unchanged; a walk asked of a legless hero fails by name.
 
+
+## Cycle 5: ElevenLabs by quota, never a failure (producer T49, his word 2026-12-18)
+
+His words: Hivewood and history-en start using ElevenLabs, history-en first; nothing may
+fail because a quota ran out. The producer counts and splits the month (`producer eleven`,
+every 6 hours) into `~/.local/share/producer/elevenlabs-quota.json`, contract
+`eleven-quota/v1`: `updated`, `period_end`, `account_left`, and per project `root`, `quota`,
+`used`, `left`, `first` (history-en 60%, Hivewood 30%, a 10% reserve that only history-en
+may spend; `left` already holds it).
+
+## T23 — Honest credits, a quota check before a call, a fallback instead of a failure
+
+- **Honest credits:** the subscription counter lags, so sidecar `credits` is 0.0 today and
+  the producer cannot count a project's spend. After a call, poll `/v1/user/subscription`
+  up to 120 s until it moves; if it never does, write the estimate from the rate measured on
+  the call's kind and length and mark it (`gen/v1.1`: `credits_measured: false`).
+- **Quota check before every `assembly sfx` / `assembly music` call:** the consumer's folder
+  is matched to a project by `root` in the quota file; what it may spend now is its `left`
+  minus the credits of its sidecars dated after `updated`. Too little for this call, a quota
+  file missing or older than 24 h with `account_left` not readable, or no project for the
+  folder: no call.
+- **Never a failure:** "no call" and every API refusal (401, 402, 429, `quota_exceeded`,
+  network) end in the asset's `fallback` (assets/v1.4) and a clear line naming why, exit 0
+  with the fallback written into the printed entry; the render already never calls the API.
+  Exit non-zero only for a wrong command line.
+- **Tests:** quota file fixtures: enough, too little, history-en spending the reserve,
+  missing file, stale file, unknown folder; API refusals from the fixture generator; each
+  ends in the fallback, the render of a plan with that asset passes.
