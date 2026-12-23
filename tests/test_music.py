@@ -194,3 +194,25 @@ def test_cli_a_wrong_command_line_still_exits_non_zero(
 ) -> None:
     assert run_cli(monkeypatch, project, Failing(), "--brief", BRIEF, "--id", "Bad Id") == 1
     assert "lower case" in capsys.readouterr().err
+
+
+def with_a_cyrillic_sound(project: Path) -> None:
+    """T24, Hivewood 025: a shot's sound is what is heard, not a sound id."""
+    plan = json.loads((project / "plan.json").read_text(encoding="utf-8"))
+    plan["shots"][0]["sound"] = "тріск полум'я"
+    (project / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+
+
+def test_one_shots_sound_does_not_stop_the_bed(project: Path) -> None:
+    with_a_cyrillic_sound(project)
+    assert music.timeline_length_ms(project / "plan.json", project / "assets.yaml") == SAMPLE_MS
+
+
+def test_cli_makes_the_bed_despite_a_sound_that_is_not_an_id(
+    monkeypatch: pytest.MonkeyPatch, project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with_a_cyrillic_sound(project)
+    gen = Counting()
+    assert run_cli(monkeypatch, project, gen, "--brief", BRIEF) == 0
+    assert gen.calls == 1
+    assert "Traceback" not in capsys.readouterr().err

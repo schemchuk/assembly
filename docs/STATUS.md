@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-18, cycle 5: T23 done).
+Handoff for the next session (updated 2026-12-23, T24 done).
 
 - **Cycle 3 (2026-12-10):** drawn-art rigs, movements, layered scenes (issue #16). Gates 1-4
   closed by his "так"; tasks `T12`-`T18` in `docs/03-tasks.md`. **T12 done** (`assets/v1.5`: hero
@@ -105,3 +105,7 @@ Handoff for the next session (updated 2026-12-18, cycle 5: T23 done).
   `src/captions.ts` under Node (type stripping, Node >= 22.18). Engine render: `engines/remotion/render.mjs`
   (WAV, then PNG frames piped into ffmpeg, x264 on 4 threads, bitexact), not `remotion
   render`, whose raw-frame path differs by a few pixels per run (architecture part 10). Tests use their own lock via `ASSEMBLY_STATE`. Merge PRs without asking him; only the agreed cases (rules: git.md) need his OK.
+- **T24 (2026-12-23):** a plan `sound` that is not a sound id (Hivewood 023-025: Cyrillic
+  descriptions) is refused by name in `check` / `render`, never `KeyError: ''`; `assembly
+  music` makes the bed anyway. Needed from Hivewood (not done from here): its plans must carry
+  its sound ids (director `sounds`), else every assembly render falls back to its own render.

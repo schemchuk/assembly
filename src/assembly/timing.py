@@ -44,7 +44,7 @@ import yaml
 
 from assembly import plan as plan_mod
 from assembly.assets import Assets
-from assembly.check import line_pose, sound_id
+from assembly.check import line_pose, sound_id, sound_problem
 from assembly.plan import Plan
 
 FORMAT = 1  # timeline JSON version, read by the engine
@@ -171,8 +171,13 @@ def build(
     profile: str | None = None,
     tolerance: float | None = None,
     director: Path | None = None,
+    sounds_required: bool = True,
 ) -> dict[str, Any]:
     """The resolved timeline (props JSON) for the engine. Raises TimingError.
+
+    A shot whose ``sound`` names no sound of the assets is a problem by name (T24); with
+    ``sounds_required`` false (``assembly music``, which needs only the length) the shot is
+    kept without its sound.
 
     Run after ``assembly check`` passed: every line, hero and sound is known to exist.
     Paths stay relative to the assets YAML; the engine sees them through the staging dir.
@@ -245,8 +250,12 @@ def build(
         if "place" in shot:
             item["place"] = shot["place"]
         if "sound" in shot:
-            sound = sounds[sound_id(shot["sound"])]
-            item["sound"] = {"id": sound["id"], "audio": sound["audio"], "start": cursor}
+            problem = sound_problem(where, shot["sound"], sounds)
+            if problem is None:
+                sound = sounds[sound_id(shot["sound"])]
+                item["sound"] = {"id": sound["id"], "audio": sound["audio"], "start": cursor}
+            elif sounds_required:
+                problems.append(problem)
         shots.append(item)
         cursor += real
     if problems:

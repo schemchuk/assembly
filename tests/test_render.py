@@ -349,3 +349,20 @@ def test_dress_adds_the_scene_and_the_heroes_in_frame(plan_file: Path, project: 
     assert sorted(line["heroes"]) == ["a", "b"]  # the cat is only heard here
     hero = found_assets.by_id("heroes")["a"]
     assert line["heroes"]["a"] == {k: hero[k] for k in ("svg", "rig", "poses")}
+
+
+def test_cli_render_refuses_a_sound_that_is_not_an_id(
+    plan_file: Path, project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """T24, Hivewood 025: the check stage names the text, never a traceback or ``''``."""
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    plan["shots"][0]["sound"] = "тріск полум'я"
+    cyrillic = project.parent / "plan.json"
+    cyrillic.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    out = project.parent / "reel.mp4"
+    code = main(["render", str(cyrillic), str(project), "-o", str(out), "--json"])
+    assert code == 1 and not out.exists()
+    printed: dict[str, Any] = json.loads(capsys.readouterr().out)
+    [failure] = printed["failures"]
+    assert failure["stage"] == "check"
+    assert '"тріск полум\'я" is not a sound id' in failure["reason"]

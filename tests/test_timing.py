@@ -175,3 +175,33 @@ def test_lines_carry_their_pose(plan: Plan, project: Assets) -> None:
     timeline = build(plan, project)
     assert shot(timeline, "s1")["lines"][0]["pose"] == "talking"
     assert shot(timeline, "s3")["lines"][0]["pose"] == "shrug"
+
+
+def plan_shot(plan: Plan, shot_id: str) -> dict[str, Any]:
+    found: dict[str, Any] = next(s for s in plan.doc["shots"] if s["id"] == shot_id)
+    return found
+
+
+def test_a_sound_that_is_not_an_id_is_a_problem_not_a_key_error(
+    plan: Plan, project: Assets
+) -> None:
+    """T24: Hivewood 025 died here on ``KeyError: ''``."""
+    plan_shot(plan, "s1")["sound"] = "тріск полум'я"
+    with pytest.raises(TimingError) as err:
+        build(plan, project)
+    [problem] = err.value.problems
+    assert problem.startswith("shot 's1': sound: \"тріск полум'я\" is not a sound id;")
+
+
+def test_a_latin_text_not_in_the_assets_is_named(plan: Plan, project: Assets) -> None:
+    plan_shot(plan, "s1")["sound"] = "door creak"
+    with pytest.raises(TimingError) as err:
+        build(plan, project)
+    assert "names sound 'door-creak', not in the assets" in err.value.problems[0]
+
+
+def test_sounds_not_required_keeps_the_shot_and_its_length(plan: Plan, project: Assets) -> None:
+    plan_shot(plan, "s1")["sound"] = "тріск полум'я"
+    timeline = build(plan, project, sounds_required=False)
+    assert "sound" not in shot(timeline, "s1")
+    assert timeline["frames"] == 12 * FPS

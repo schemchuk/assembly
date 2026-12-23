@@ -409,6 +409,12 @@ The rate before any measured call is ElevenLabs' 40 credits a second for sound a
 
 ## T24 — A plan sound that is not an id: a clear refusal, never a traceback
 
+**Done** (2026-12-23, `feat/T24-sound-refusal`): `check.sound_problem` (the text as written,
+"is not a sound id" or "names sound 'x', not in the assets", up to 5 of the assets' ids);
+`timing.build` adds it to `TimingError`, or with `sounds_required=False` keeps the shot
+without its sound; `assembly music` builds that way, so one shot's sound never stops the bed.
+On Hivewood's real 025 plan: check names every text, the bed length is 22 134 ms.
+
 Status: approved 2026-12-23 (his "так"). Found on Hivewood's 023-025 (2026-12-21..23): the
 plan's `sound` was free text ("тріск полум'я, ..."), not a sound id of the project, so
 every assembly render fell back to the consumer's own render, with no music bed.

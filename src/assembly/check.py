@@ -9,7 +9,8 @@ Matching rules:
   (default ``talking``): the hero must list it and the adapter must draw it.
 - ``sound`` is the director's short description of what is heard; the project names the
   sound by it: lower case, every run of other characters a ``-`` ("plate scrape" ->
-  ``plate-scrape``).
+  ``plate-scrape``). A text that gives no such id (e.g. not Latin) or an id the assets do
+  not hold is refused by name, with the ids the assets have (T24).
 - ``format.aspect`` needs a profile of that aspect in the assets.
 - ``place`` (shotplan/v1.3) is a scene id: the shot is drawn on that scene.
 - ``transition: end`` closes the reel, so only the last shot may carry it: a shot after it
@@ -38,6 +39,27 @@ def line_pose(line: dict[str, Any]) -> str:
 def sound_id(text: str) -> str:
     """The sound id a plan's ``sound`` text asks for."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+SHOWN_IDS = 5  # how many of the assets' sound ids a refusal names
+
+
+def sound_problem(where: str, text: str, sounds: dict[str, Any]) -> str | None:
+    """Why a shot's ``sound`` text names no sound of the assets, else None (T24)."""
+    wanted = sound_id(text)
+    if wanted in sounds:
+        return None
+    ids = sorted(sounds)
+    have = ", ".join(ids[:SHOWN_IDS]) + (", ..." if len(ids) > SHOWN_IDS else "")
+    have = f"the assets have: {have}" if ids else "the assets have no sounds"
+    if not wanted:
+        said = "is not a sound id"
+    else:
+        said = f"names sound {wanted!r}, not in the assets"
+    return (
+        f"{where}: sound: {text!r} {said}; the plan must use the project's sound ids "
+        f"(director `sounds`); {have}"
+    )
 
 
 def check(plan: Plan, assets: Assets, capabilities: Capabilities) -> list[str]:
@@ -105,9 +127,9 @@ def _problems(plan: Plan, assets: Assets, caps: Capabilities) -> Iterator[str]:
                 f"{where}: line_ids[{index}]", lines[line_id], shot, heroes, caps
             )
         if "sound" in shot:
-            wanted = sound_id(shot["sound"])
-            if wanted not in sounds:
-                yield f"{where}: sound: {shot['sound']!r} needs sound {wanted!r} in the assets"
+            problem = sound_problem(where, shot["sound"], sounds)
+            if problem is not None:
+                yield problem
 
 
 def _pose_problems(
