@@ -57,11 +57,15 @@ class Outcome:
 
 
 def timeline_length_ms(plan_path: Path, assets_path: Path, director: Path | None = None) -> int:
-    """The timeline's total length in milliseconds, rounded up to a whole millisecond."""
+    """The timeline's total length in milliseconds, rounded up to a whole millisecond.
+
+    A shot's sound does not change the length, so a sound the assets lack is no reason to
+    refuse the bed (T24): the render's check names it.
+    """
     try:
         found_plan = plan_mod.load(plan_path, director=director)
         found_assets = assets_mod.load(assets_path)
-        line = timing.build(found_plan, found_assets, director=director)
+        line = timing.build(found_plan, found_assets, director=director, sounds_required=False)
     except plan_mod.PlanError as err:
         raise MusicError("; ".join(f"{err.source}: {p}" for p in err.problems)) from None
     except assets_mod.AssetsError as err:

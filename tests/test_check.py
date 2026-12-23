@@ -110,9 +110,35 @@ def test_missing_sound_names_the_id_it_needs(
     plan_doc: dict[str, Any], assets_doc: dict[str, Any]
 ) -> None:
     drop(assets_doc, "sounds", "loud-chewing")
+    have = ", ".join(sorted(s["id"] for s in assets_doc["sounds"]))
     assert run(plan_doc, assets_doc) == [
-        "shot 's4': sound: 'loud chewing' needs sound 'loud-chewing' in the assets"
+        "shot 's4': sound: 'loud chewing' names sound 'loud-chewing', not in the assets; "
+        f"the plan must use the project's sound ids (director `sounds`); the assets have: {have}"
     ]
+
+
+def test_a_cyrillic_sound_text_is_not_an_id(
+    plan_doc: dict[str, Any], assets_doc: dict[str, Any]
+) -> None:
+    """T24, Hivewood 025: the director wrote what is heard, not the project's sound id."""
+    shot(plan_doc, "s4")["sound"] = "тріск полум'я, спалах на пачці"
+    [problem] = run(plan_doc, assets_doc)
+    assert problem.startswith(
+        "shot 's4': sound: \"тріск полум'я, спалах на пачці\" is not a sound id; "
+        "the plan must use the project's sound ids (director `sounds`); the assets have: "
+    )
+    assert "''" not in problem and "plate-scrape" in problem
+
+
+def test_a_refusal_names_at_most_five_ids(
+    plan_doc: dict[str, Any], assets_doc: dict[str, Any]
+) -> None:
+    extra = [dict(assets_doc["sounds"][0], id=f"z{n}") for n in range(8)]
+    assets_doc["sounds"] = assets_doc["sounds"] + extra
+    shot(plan_doc, "s4")["sound"] = "ніщо"
+    [problem] = run(plan_doc, assets_doc)
+    named = problem.split("the assets have: ")[1].split(", ")
+    assert len(named) == 6 and named[-1] == "..."
 
 
 def test_sound_id_from_plan_text() -> None:
