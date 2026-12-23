@@ -406,3 +406,24 @@ The rate before any measured call is ElevenLabs' 40 credits a second for sound a
 - **Tests:** quota file fixtures: enough, too little, history-en spending the reserve,
   missing file, stale file, unknown folder; API refusals from the fixture generator; each
   ends in the fallback, the render of a plan with that asset passes.
+
+## T24 — A plan sound that is not an id: a clear refusal, never a traceback
+
+Status: approved 2026-12-23 (his "так"). Found on Hivewood's 023-025 (2026-12-21..23): the
+plan's `sound` was free text ("тріск полум'я, ..."), not a sound id of the project, so
+every assembly render fell back to the consumer's own render, with no music bed.
+
+- **Now:** `check.sound_id` keeps only `[a-z0-9]`, so a Cyrillic text becomes `''`;
+  `assembly check` says `needs sound '' in the assets`, and `assembly music` goes through
+  `music.timeline_length_ms` → `timing.build` without the check and dies on `KeyError: ''`
+  (`timing.py`, `sounds[sound_id(...)]`).
+- **Change:** when the text gives no id, or an id not in `sounds`, `check` names the shot,
+  the text as written and the ids the assets do have (first few), and says the plan must use
+  the project's sound ids (director `sounds`). `timing.build` never indexes a missing sound:
+  it raises `TimingError` naming the same thing; `assembly music` and `assembly render`
+  print that line and exit non-zero, no traceback.
+- **Not here:** mapping free text to ids. The plan carries ids; that is the director's
+  contract and the consumer's call (`sounds`).
+- **Accept:** tests with a Cyrillic sound text and a Latin text that is not an id: `check`,
+  `music`, `render` each refuse by name, no traceback; plans with ids unchanged (golden frames
+  unchanged).
