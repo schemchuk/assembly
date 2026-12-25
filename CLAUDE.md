@@ -3,13 +3,8 @@
 Read BRIEF.md (Volodymyr's intent and the producer's agreement) and docs/STATUS.md (where we
 are) before anything else.
 
-Uses Volodymyr's brain: his rules for coding agents come into every Claude Code session from
-the brain plugin. Agents without the plugin read `~/.local/share/brain/rules/*.md` at session
-start. This file holds project facts only; where it says more than the brain, this file wins.
-
-## Process
-Built by the gates of the brain (`docs/00-interview.md` .. `docs/03-tasks.md`). No code and
-no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
+Volodymyr's general rules are mandatory here and load by themselves (`~/.claude/CLAUDE.md`,
+`~/.codex/AGENTS.md`). This file holds only project facts and narrower rules.
 
 ## Neighbours
 - `../producer`: leads the team, assembly included; the order of work follows its needs.
