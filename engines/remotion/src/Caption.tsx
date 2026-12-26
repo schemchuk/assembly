@@ -1,19 +1,14 @@
 import { Fragment } from "react";
 import { useCurrentFrame } from "remotion";
-import { parts } from "./captions";
+import { fontSize, LINE_HEIGHT, parts, safeArea, STROKE } from "./captions";
 import { CAPTION_FONT } from "./fonts";
 import type { Caption } from "./types";
 
 // A line's caption over the picture (T09): the text as the project wrote it, never changed,
-// inside the frame's safe area: in its upper band (`top`, clear of faces and of a phone's
-// controls) or just above the controls (`bottom`), by the profile's `captions_at`. Word by
+// inside the frame's safe area: in its upper band (`top`, the camera keeps heads below it,
+// clear of a phone's controls) or just above the controls (`bottom`), by the profile's `captions_at`. Word by
 // word, the word being said is lit.
 const LIT = "#ffd23f";
-
-// The safe area in shares of the frame: where Shorts, Reels and TikTok draw no controls on a
-// tall frame (at 1080 x 1920: top 260 px, sides 90 px, bottom 560 px); title safe on a wide one.
-const SAFE_TALL = { top: 0.135, side: 0.083, bottom: 0.292 };
-const SAFE_WIDE = { top: 0.1, side: 0.1, bottom: 0.1 };
 
 export const CaptionView: React.FC<{
   caption: Caption;
@@ -22,9 +17,9 @@ export const CaptionView: React.FC<{
   height: number;
 }> = ({ caption, at, width, height }) => {
   const local = useCurrentFrame();
-  const size = Math.round(Math.min(width, height) * 0.065);
+  const size = fontSize(width, height);
   const shown = parts(caption, local);
-  const safe = height > width ? SAFE_TALL : SAFE_WIDE;
+  const safe = safeArea(width, height);
   return (
     <div
       style={{
@@ -45,10 +40,10 @@ export const CaptionView: React.FC<{
           fontFamily: `"${CAPTION_FONT}"`,
           fontWeight: 700,
           fontSize: size,
-          lineHeight: 1.2,
+          lineHeight: LINE_HEIGHT,
           textAlign: "center",
           color: "#fff",
-          WebkitTextStroke: `${(size * 0.14).toFixed(1)}px #000`,
+          WebkitTextStroke: `${(size * STROKE).toFixed(1)}px #000`,
           paintOrder: "stroke fill",
           whiteSpace: "pre-wrap",
         }}

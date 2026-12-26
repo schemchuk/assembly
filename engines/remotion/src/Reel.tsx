@@ -9,6 +9,7 @@ import {
 } from "remotion";
 import { camera, layerStyle } from "./camera";
 import { CaptionView } from "./Caption";
+import { clearOf } from "./captions";
 import { Hero } from "./Hero";
 import { actAt, FLY, flies, hoverAt, turnsAt, withOwn } from "./move";
 import { poseOf, speaking } from "./pose";
@@ -35,7 +36,8 @@ const ShotView: React.FC<{ shot: Shot; timeline: Timeline }> = ({ shot, timeline
   const stage = stageOf(shot, rigs, width, height);
   const placed = stage.at(frame); // where each hero stands now: a crossing hero is on its way
   // The camera frames the stage with a crossing hero half way, its head whole at both ends.
-  const view = camera(shot, stage.mid, rigs, width, height, local, parallax, stage.reach);
+  const clear = clearOf(timeline.captions, timeline.captions_at, width, height);
+  const view = camera(shot, stage.mid, rigs, width, height, local, parallax, stage.reach, clear);
   const order = [...placed.entries()]
     .filter(([who]) => !view.hidden.has(who))
     .sort((a, b) => a[1].z - b[1].z);

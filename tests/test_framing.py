@@ -77,7 +77,7 @@ def test_a_hero_whose_head_would_be_cut_is_left_out(
 def test_a_hero_whose_head_is_whole_stays(tmp_path: Path) -> None:
     frame = [{"who": "hero-a", "where": "left"}, {"who": "hero-b", "where": "right"}]
     found = framing(staged("wide", "static", frame), tmp_path)["x"]
-    assert found == {"hidden": [], "cut": []}
+    assert found == {"hidden": [], "cut": [], "covered": []}
 
 
 @needs_node
@@ -100,3 +100,31 @@ def test_captions_at_takes_top_or_bottom_only(tmp_path: Path) -> None:
     with pytest.raises(AssetsError) as exc:
         load(path, check_files=False)
     assert any("captions_at" in p for p in exc.value.problems)
+
+
+# T25: captions never lie over a face.
+@needs_node
+@pytest.mark.parametrize("plan", sorted(golden.PLANS))
+def test_no_sample_shot_puts_a_head_under_the_captions(plan: str, tmp_path: Path) -> None:
+    line = golden.sample_timeline(plan_path=golden.PLANS[plan])[0]
+    assert line["captions_at"] == "top"
+    line["captions"] = line["captions"] or [{"line_id": "l", "start": 0, "frames": 1, "text": "a"}]
+    found = framing(line, tmp_path)
+    assert {sid: f["covered"] for sid, f in found.items() if f["covered"]} == {}
+
+
+@needs_node
+@pytest.mark.parametrize(
+    "size", ["wide", "full", "medium", "medium_close", "close", "extreme_close", "insert"]
+)
+@pytest.mark.parametrize("move", ["static", "handheld", "push_in", "tilt"])
+def test_every_size_keeps_the_head_under_no_caption(size: str, move: str, tmp_path: Path) -> None:
+    line = staged(size, move, [{"who": "hero-a", "where": "center"}])
+    line["captions"] = [{"line_id": "l", "start": 0, "frames": 1, "text": "a"}]
+    found = framing(line, tmp_path)["x"]
+    assert (found["covered"], found["cut"]) == ([], [])
+
+
+def test_the_room_kept_for_captions_fits_the_rows_timing_allows() -> None:
+    source = (engine.ENGINE_DIR / "src" / "captions.ts").read_text(encoding="utf-8")
+    assert f"export const ROWS = {timing.CAPTION_ROWS};" in source

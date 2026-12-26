@@ -433,3 +433,19 @@ every assembly render fell back to the consumer's own render, with no music bed.
 - **Accept:** tests with a Cyrillic sound text and a Latin text that is not an id: `check`,
   `music`, `render` each refuse by name, no traceback; plans with ids unchanged (golden frames
   unchanged).
+
+## T25. Captions never cover a face
+
+Status: from the producer, his word 2026-12-26 («щоб я не пік раків після перегляду»): in
+Hivewood's 029-20261226 the captions lay over the heroes' faces on `medium`, `full`, `close`
+and `insert` shots.
+
+- **Change:** captions stay large, centred, whole lines at the top; the camera keeps every
+  head below them (architecture part 6).
+- **Accept:** on every sample plan and every shot size no head is under the captions or cut
+  (`tests/test_framing.py`); trial stills of the real episode show the faces clear.
+
+**Done** (2026-12-26, `feat/T25-captions-clear-of-faces`): `captions.ts` `clearOf`,
+`camera.ts`; caption golden frames regenerated. Checked on stills of every caption of
+029-20261226, both its first plan and its re-made one. Not covered: `captions_at: bottom`
+(no consumer uses it).
