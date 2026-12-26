@@ -67,7 +67,8 @@ Written by the project's own code from its cast, scenes and voiced lines
 (`schema/assets.v1.json`, samples in `samples/assets.yaml` and `schema/samples/`):
 
 - `contract: assets/v1.3`, `project: <id>`, `profiles` (e.g. `9:16`, 1080 x 1920, 30 fps,
-  `captions: line | words | none`, `captions_at: top | bottom`, default `top`).
+  `captions: line | words | none`, `captions_at: top | bottom`, default `top`; only `top`
+  keeps the captions off the faces).
 - `heroes`, `scenes`, `sounds` (id = the plan's sound text in lower case, `-` between
   words: "plate scrape" -> `plate-scrape`).
 - `voice`: one entry per script line id, `who`, `text` (captions show it as written),

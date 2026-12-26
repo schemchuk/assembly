@@ -1,6 +1,10 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-23, T24 done).
+Handoff for the next session (updated 2026-12-26, T25 done).
+
+- **T25 (2026-12-26, producer):** captions never cover a face; the camera keeps heads below
+  them (architecture part 6). Needed from consumers: nothing, the next render has it once the
+  live clone is pulled; a reel already rendered needs a new render.
 
 - **Cycle 3 (2026-12-10):** drawn-art rigs, movements, layered scenes (issue #16). Gates 1-4
   closed by his "так"; tasks `T12`-`T18` in `docs/03-tasks.md`. **T12 done** (`assets/v1.5`: hero

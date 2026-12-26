@@ -102,6 +102,14 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
    shot rests on (a whip: once it lands) is left out of the shot, never cut; the
    over-the-shoulder hero stays, the edge is its point. `scripts/heads.mjs` runs the same
    code under Node for the tests.
+   Captions never cover a face (T25, 2026-12-26): with captions at the top, every head drawn
+   sits below the tallest caption (three rows: the top 29 % of a 9:16 frame), in every shot
+   of the reel, so the framing does not jump between lines. The camera looks higher and steps
+   back where the head would not fit, `extreme_close` and `insert` too when their head
+   shows (such a shot is then framed about as `close`); `full` widens to keep the feet. A
+   margin of 0.12 of the head under the neck keeps a mouth or muzzle that reaches below it.
+   With `captions_at: bottom` or `captions: none` the framing is unchanged, and bottom
+   captions are not kept clear of faces.
 7. **Lip sync from audio** (ADR 006): assembly computes mouth levels per frame from each
    line's audio loudness (Hivewood's proven method, made generic), so no project has to.
 8. **Render record** (ADR 003): `<video>.render.json` (`render/v1`), written at the end of
@@ -154,8 +162,8 @@ the consumers already run (both draw SVG heroes with a rig in Remotion).
     its frames. `end` closes the reel on its last frame and `check` refuses it before the
     last shot; the last shot with `fade` fades to black, with anything else it just ends.
     Captions are each line's text as written, over the line's frames, inside the frame's
-    safe area: the upper band by default, clear of faces and of a phone's controls, or just
-    above the controls, by the profile's `captions_at: top | bottom` (assets/v1.3, issue
+    safe area: the upper band by default, clear of faces (part 6) and of a phone's controls,
+    or just above the controls, by the profile's `captions_at: top | bottom` (assets/v1.3, issue
     #11; at 1080 x 1920 the safe area is top 260 px, sides 90 px, bottom 560 px; a wide
     frame keeps a tenth on every side) (Noto Sans Bold from npm, Latin and Cyrillic). A line
     longer than three rows comes in pages, cut at single spaces, one after another over the
